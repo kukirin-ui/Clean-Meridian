@@ -93,12 +93,13 @@
   }
   function engine() { var C = CG(); try { return C && C.engine ? C.engine() : null; } catch (e) { return null; } }
   /* the model slots that are up: main always when Chat shares a model; helper and judge when Chat runs them */
-  /* the seats Chat has running (its engine record says which); each is asked by its job, Core picks the server (3.0.30) */
+  /* the seats Chat has a model on (its engine record says which); each is asked by its job, Core picks the server (3.0.30)
+     and starts one that is down (3.0.37, the Framework) */
   function seats() {
     var e = engine(), out = [];
     if (e && e.url) out.push({ id: "main", job: "fix", url: e.url, name: e.name || "main" });
-    if (e && e.helper && e.helper.up && e.helper.url) out.push({ id: "helper", job: "helper", url: e.helper.url, name: e.helper.name || "helper" });
-    if (e && e.judge && e.judge.up && e.judge.url) out.push({ id: "judge", job: "judge", url: e.judge.url, name: e.judge.name || "judge" });
+    if (e && e.helper && e.helper.url) out.push({ id: "helper", job: "helper", url: e.helper.url, name: e.helper.name || "helper" });
+    if (e && e.judge && e.judge.url) out.push({ id: "judge", job: "judge", url: e.judge.url, name: e.judge.name || "judge" });
     return out;
   }
   function outcome(stage, ctx, reward, evidence) {

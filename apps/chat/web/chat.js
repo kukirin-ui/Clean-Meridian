@@ -247,7 +247,7 @@ function openNewChat(){
   if(ta){ try{ ta.focus(); }catch(e){} }
 }
 /* 3.0.33 the port parcel the owner works in, in the top bar's corner: a marker the owner switches by hand (8080 Master,
-   8081 Worker, 8082 Seat 3, 8085 Search model). Nothing changes it by itself; a backup answer does not. Tweaks › Ports
+   8081 Worker, 8082 Seat 3, 8085 Embedding). Nothing changes it by itself; a backup answer does not. Tweaks › Ports
    marks that port. */
 function workPort() {
   const P = (window.MeridianPorts && MeridianPorts.PORTS) || [];
@@ -650,7 +650,7 @@ function renderRoom() {
   if ((cfg.seats || []).length > 1 && X.choice === "online") h += seatBar();
   h += '<div class="x-msgs" id="msgs">';
   if (!msgs.length && !(busy && live)) {
-    h += '<div class="x-empty"><div class="x-orbbig"></div><b>What are we building?</b><p>Attach a screenshot, a file or a whole .zip with +. Pick a project in the menu to give every chat the same instructions and files.</p>'
+    h += '<div class="x-empty"><div class="x-orbbig"></div><div class="x-hi"><b>What are we building?</b><p>Attach a screenshot, a file or a whole .zip with +. Pick a project in the menu to give every chat the same instructions and files.</p></div>'
       + mindGate()
       + '<div class="x-sugs">' + X.prompts.slice(0, 3).map(function (p) { return '<button type="button" data-xprompt="' + esc(p.id) + '">' + esc(p.title) + '</button>'; }).join("") + '</div></div>';
   }
@@ -2268,7 +2268,7 @@ function samplingFor(lm, think) {
   const want = lm && window.MeridianModelCards ? MeridianModelCards.sampling(String(lm.file || lm.name || ""), think) : {};
   if (!Object.keys(want).length) return {};
   const tu = meshTuneFor(lm), a = tu.adv || {}, out = {};
-  const own = { temperature: "temp", top_p: "topp", top_k: "topk", min_p: "minp", presence_penalty: "pres" };
+  const own = { temperature: "temp", top_p: "topp", top_k: "topk", min_p: "minp" };
   Object.keys(want).forEach(function (k) { const v = a[own[k]]; if (v === undefined || v === null || String(v).trim() === "") out[k] = want[k]; });
   return out;
 }
@@ -2491,7 +2491,7 @@ function gpuName() {
 }
 function xclipse() { return /xclipse/i.test(gpuName()); }
 function meshTuneFor(m) {
-  const d = meshTune(), t = (m && m.tune) || {};
+  const d = meshTune(), t = tuneMigrate((m && m.tune) || {});
   const v = function (k, def) { return t[k] === undefined || t[k] === "" ? def : t[k]; };
   const be = v("backend", "gpu"), s26 = be !== "cpu" && xclipse();
   return { backend: be, threads: Number(v("threads", d.threads)) || 2, ngl: Number(v("ngl", d.ngl)), ctx: Number(v("ctx", d.ctx)) || 8192,
@@ -2527,7 +2527,7 @@ function meshTs(tu) {
   if (!tu.cores) return 'TS=""\n';
   return 'TS=""; if command -v taskset >/dev/null 2>&1; then TS="taskset -c ' + tu.cores + '"; else echo "NOTE taskset is missing (pkg install util-linux); running on all cores"; fi\n';
 }
-/* 3.0.36 embedding models and rerankers never chat: they sit on their own ports (8090, 8089; port-windows.js) */
+/* 3.0.36 embedding models and rerankers never chat: they sit on their own ports (8085 embedding, started by Core with search; 8089 reranker, woken by 8086) */
 function isEmbeddingModel(m) { return /embedding|rerank/i.test(String((m && m.file) || "") + " " + String((m && m.name) || "")); }
 function meshModels() { return ((X.mesh && X.mesh.models) || []).filter(function (m) { return !isEmbeddingModel(m); }); }
 function meshName(id) { const m = meshModels().find(function (x) { return x.id === id; }); return m ? m.name : id; }
@@ -2609,40 +2609,43 @@ function meshWeak(reply, need) {
 function sq(v) { return "'" + String(v).replace(/'/g, "'\\''") + "'"; }
 /* llama-server's own options beyond the usual ones (Tweaks page, "Advanced"): each key is checked against its pattern and
    turned into exactly one flag; anything else is ignored */
-const ADV_KEYS = ["mlock", "mmap", "ncmoe", "prio", "poll", "nkvo", "creuse", "temp", "topk", "topp", "minp", "rep", "draft", "dmax",
-  /* 3.0.00 (Tweaks › llama.cpp): threads and placement, devices and tensors, memory layout, RoPE, the rest of sampling, server */
-  "tb", "cpumask", "cpustrict", "dev", "ot", "swafull", "kvu", "nopoff", "ropes", "ropefb", "ropefs", "seed", "typ", "pres", "freq", "miro", "dry", "xtc", "thttp",
-  /* 3.0.00 speed: speculative decoding (method, n-gram sizes), the prompt cache in RAM, chats kept on disk, MoE experts */
-  "spec", "ngn", "ngm", "cram", "slots", "slotcap", "moe"];
-/* these go in their own groups of the start script (SPEC, MEM), so a llama-server that refuses one drops only its group */
-const SPEC_KEYS = ["spec", "draft", "dmax", "ngn", "ngm"], MEM_KEYS = ["cram", "slots", "slotcap", "moe"];
+/* 3.0.37 Tweaks › llama.cpp › Advanced: the options merged by what they do (about 18 in all). Keep in RAM is mlock + mmap,
+   MoE experts is moe + ncmoe, Chats on disk is slots + slotcap, Scheduling is prio + poll + cpustrict, Sampling is a
+   profile over temp, top-k, top-p and min-p, Longer context is one YaRN factor. The rest went: Extra flags takes any
+   llama-server option; the cores are Cores (taskset), never a second CPU mask. */
+const ADV_KEYS = ["mlock", "mmap", "ncmoe", "moe", "prio", "poll", "cpustrict", "cram", "slots", "slotcap", "temp", "topk", "topp", "minp",
+  "tb", "ropes", "spec", "dmax"];
+const SPEC_KEYS = ["spec", "dmax"], MEM_KEYS = ["cram", "slots", "slotcap", "moe"];
 const ADV_FLAGS = {
   /* mlock and mmap are one flag upstream now (-lm/--load-mode, common/arg.cpp); meshOpts builds it (loadMode) */
   mlock: [/^on$/, function () { return ""; }], mmap: [/^off$/, function () { return ""; }],
   ncmoe: [/^\d{1,3}$/, function (v) { return "--n-cpu-moe " + v; }], prio: [/^[0-3]$/, function (v) { return "--prio " + v; }],
-  poll: [/^\d{1,3}$/, function (v) { return "--poll " + Math.min(100, Number(v)); }], nkvo: [/^on$/, function () { return "-nkvo"; }],
-  creuse: [/^\d{1,5}$/, function (v) { return "--cache-reuse " + v; }],
+  poll: [/^\d{1,3}$/, function (v) { return "--poll " + Math.min(100, Number(v)); }], cpustrict: [/^on$/, function () { return "--cpu-strict 1"; }],
   temp: [/^\d(\.\d{1,2})?$/, function (v) { return "--temp " + v; }], topk: [/^\d{1,3}$/, function (v) { return "--top-k " + v; }],
   topp: [/^(0(\.\d{1,3})?|1(\.0+)?)$/, function (v) { return "--top-p " + v; }], minp: [/^(0(\.\d{1,3})?|1(\.0+)?)$/, function (v) { return "--min-p " + v; }],
-  rep: [/^\d(\.\d{1,2})?$/, function (v) { return "--repeat-penalty " + v; }],
   /* upstream renamed --draft-max to --spec-draft-n-max (the old name now stops the server); specOpts builds both */
-  draft: [/^[\w.\/~-]+\.gguf$/i, function (v) { return "-md " + sq(meshPath(v)); }], dmax: [/^\d{1,2}$/, function (v) { return "--spec-draft-n-max " + v; }],
-  spec: [/^(auto|mtp|ngram|draft|off)$/, function (v) { return v; }], ngn: [/^\d{1,2}$/, function (v) { return "--spec-ngram-simple-size-n " + v; }],
-  ngm: [/^\d{1,2}$/, function (v) { return "--spec-ngram-simple-size-m " + v; }],
+  dmax: [/^\d{1,2}$/, function (v) { return "--spec-draft-n-max " + v; }], spec: [/^(auto|mtp|ngram|draft|off)$/, function (v) { return v; }],
   cram: [/^-?\d{1,5}$/, function (v) { return "--cache-ram " + v; }], slots: [/^(on|off)$/, function (v) { return v; }],
   slotcap: [/^\d{2,5}$/, function (v) { return v; }], moe: [/^(auto|off)$/, function (v) { return v; }],
-  tb: [/^\d{1,2}$/, function (v) { return "-tb " + v; }], cpumask: [/^0x[0-9a-f]{1,16}$/i, function (v) { return "-C " + v; }], cpustrict: [/^on$/, function () { return "--cpu-strict 1"; }],
-  dev: [/^(none|[A-Za-z]{3,12}\d{0,2}(,[A-Za-z]{3,12}\d{0,2}){0,3})$/, function (v) { return "--device " + v; }],
-  /* a tensor override: a name pattern and where it lives (MoE experts on the CPU: exps=CPU); the script turns off globbing */
-  ot: [/^[\w.*+|()\[\]\\-]{1,80}=(CPU|Vulkan\d|GPUOpenCL)$/, function (v) { return "-ot " + v; }],
-  swafull: [/^on$/, function () { return "--swa-full"; }], kvu: [/^on$/, function () { return "--kv-unified"; }], nopoff: [/^on$/, function () { return "--no-op-offload"; }],
-  ropes: [/^(none|linear|yarn)$/, function (v) { return "--rope-scaling " + v; }], ropefb: [/^\d{1,8}(\.\d{1,4})?$/, function (v) { return "--rope-freq-base " + v; }],
-  ropefs: [/^(0?\.\d{1,4}|1(\.0+)?)$/, function (v) { return "--rope-freq-scale " + v; }], seed: [/^-?\d{1,10}$/, function (v) { return "-s " + v; }],
-  typ: [/^(0(\.\d{1,3})?|1(\.0+)?)$/, function (v) { return "--typical " + v; }], pres: [/^-?\d(\.\d{1,2})?$/, function (v) { return "--presence-penalty " + v; }],
-  freq: [/^-?\d(\.\d{1,2})?$/, function (v) { return "--frequency-penalty " + v; }], miro: [/^[0-2]$/, function (v) { return "--mirostat " + v; }],
-  dry: [/^\d(\.\d{1,2})?$/, function (v) { return "--dry-multiplier " + v; }], xtc: [/^(0(\.\d{1,3})?|1(\.0+)?)$/, function (v) { return "--xtc-probability " + v; }],
-  thttp: [/^\d{1,2}$/, function (v) { return "--threads-http " + v; }]
+  tb: [/^\d{1,2}$/, function (v) { return "-tb " + v; }],
+  /* Longer context: YaRN stretches the model's trained context 2 or 4 times */
+  ropes: [/^[24]$/, function (v) { return "--rope-scaling yarn --rope-scale " + v; }]
 };
+/* 3.0.37 a CPU mask (0x3C0) as cores (6-9); settings saved before 3.0.37 move into the merged options once */
+function maskCores(mask) {
+  let n = parseInt(String(mask || "").replace(/^0x/i, ""), 16); if (!n) return "";
+  const on = []; for (let c = 0; n; c++, n = Math.floor(n / 2)) if (n & 1) on.push(c);
+  const r = []; on.forEach(function (c) { const l = r[r.length - 1]; if (l && l[1] === c - 1) l[1] = c; else r.push([c, c]); });
+  return r.map(function (x) { return x[0] === x[1] ? String(x[0]) : x[0] + "-" + x[1]; }).join(",");
+}
+const ADV_GONE = ["creuse", "nkvo", "rep", "pres", "freq", "seed", "miro", "typ", "xtc", "dry", "thttp", "dev", "nopoff", "ot", "kvu", "swafull", "ropefb", "ropefs", "ngn", "ngm", "draft", "cpumask"];
+function tuneMigrate(t) {
+  if (!t || t.v37) return t;
+  if (t.cpumask && !t.cores) t.cores = maskCores(t.cpumask);
+  if (t.ropes && !/^[24]$/.test(String(t.ropes))) delete t.ropes;
+  ADV_GONE.forEach(function (k) { delete t[k]; });
+  t.v37 = 1; return t;
+}
 /* 3.0.00: what every llama.cpp program in Termux starts with: your own build when you chose it (Tweaks › Build), the
    Vulkan driver and runtime switches you chose (Tweaks › Drivers: ~/.meridian/vk_icd, ~/.meridian/env), SME2 kernels when
    the model asks (KleidiAI builds), and no filename globbing for the options */
@@ -2668,13 +2671,12 @@ function smeEnv(tu) {
   return s === "off" ? 'export GGML_KLEIDIAI_SME=0\n' : s === "auto" ? '[ "$GGML_KLEIDIAI_SME" = 1 ] && unset GGML_KLEIDIAI_SME\n' : 'export GGML_KLEIDIAI_SME=' + s + '\n';
 }
 const advOk = function (tu, k) { const v = tu.adv && tu.adv[k]; return !!(v && ADV_FLAGS[k] && ADV_FLAGS[k][0].test(v)); };
-/* 3.0.00 a draft model for speculative decoding: the one typed, else the smallest model of the same family on the phone
+/* 3.0.00 a draft model for speculative decoding: the smallest model of the same family on the phone
    (the same name with a size of 1.5B or less, e.g. <family>-0.8B for <family>-4B). llama-server refuses a draft whose
    vocabulary differs by more than 128 tokens, so when both files were read the vocabularies must match. */
 function familyOf(file) { const k = adapterBaseKey(file), s = k.match(/[-_.](\d+(?:\.\d+)?)b$/); return s ? { fam: k.slice(0, s.index), size: Number(s[1]) } : null; }
 function draftFor(m, tu) {
   tu = tu || meshTuneFor(m);
-  if (advOk(tu, "draft")) return { file: meshPath(tu.adv.draft), bytes: 0, typed: true };
   const me = familyOf(m && m.file);
   if (!me || me.size <= 1.5) return null;
   const vocab = m.meta && m.meta.vocab;
@@ -2704,7 +2706,6 @@ const DRAFT_PMIN = "0.75";
 function draftFlags(tu) {
   const f = ["-ngld " + (tu.backend === "cpu" ? 0 : 99), "-td " + tu.threads];
   if (advOk(tu, "tb")) f.push("-tbd " + tu.adv.tb);
-  if (advOk(tu, "cpumask")) f.push("-Cd " + tu.adv.cpumask);
   if (tu.ctk && tu.ctk !== "f16") f.push("-ctkd " + tu.ctk + " -ctvd " + tu.ctk);
   f.push("--spec-draft-p-min " + DRAFT_PMIN);
   return f.join(" ");
@@ -2723,7 +2724,6 @@ function specOpts(m, tu) {
   if (mode === "off") return { mode: mode, sh: 'SPEC=""; SPECMIN=""; SPECOLD=""; SPECT=off\n' };
   const useDraft = mode === "draft", d = useDraft ? draftFor(m, tu) : null;
   const nmax = advOk(tu, "dmax") ? tu.adv.dmax : "3";
-  const ng = (advOk(tu, "ngn") ? " " + ADV_FLAGS.ngn[1](tu.adv.ngn) : "") + (advOk(tu, "ngm") ? " " + ADV_FLAGS.ngm[1](tu.adv.ngm) : "");
   return { mode: mode, draft: d, sh: 'SPEC=""; SPECMIN=""; SPECOLD=""; SPECT=""; MD=""; DX=""; DR=' + sq(d ? d.file : "") + '\n'
     + (mode === "auto" || mode === "mtp" ? '[ "$MTPN" -gt 0 ] 2>/dev/null && SPECT=draft-mtp\n' : '')
     + (mode === "mtp" ? '[ -z "$SPECT" ] && echo "NOTE this model file has no MTP head; speculative decoding is off for it"\n' : '')
@@ -2731,7 +2731,6 @@ function specOpts(m, tu) {
     + (useDraft ? '[ -z "$SPECT" ] && [ -n "$DR" ] && [ -f "$DR" ] && { SPECT=draft-simple; MD="-md $DR"; DX=' + sq(" " + draftFlags(tu)) + '; SPECOLD="-md $DR --draft-max ' + nmax + '"; }\n' : '')
     + (mode === "auto" || mode === "ngram" ? 'SPECT="${SPECT:+$SPECT,}ngram-simple"\n' : '')
     + '[ -n "$SPECT" ] && SPEC="--spec-type $SPECT $MD"; case "$SPECT" in *draft-*) SPEC="$SPEC --spec-draft-n-max ' + nmax + '";; esac\n'
-    + (ng ? 'case "$SPECT" in *ngram*) SPEC="$SPEC' + ng + '";; esac\n' : '')
     + 'SPECMIN="$SPEC"; [ -n "$DX" ] && SPEC="$SPEC$DX"\n' };
 }
 /* memory: the prompt cache in RAM (--cache-ram, a phone-sized 2048 MiB unless the owner sets it), chats kept on disk
@@ -2744,7 +2743,7 @@ function memOpts(m, tu) {
      experts and the KV on a 12 GB phone, and Android ends Termux first */
   const moe = !!(m && m.meta && Number(m.meta.experts) > 1);
   const cram = advOk(tu, "cram") ? tu.adv.cram : moe ? "256" : "2048", cap = advOk(tu, "slotcap") ? Number(tu.adv.slotcap) : 2048;
-  const moeAuto = !(tu.adv && tu.adv.moe === "off") && !advOk(tu, "ncmoe") && !advOk(tu, "ot");
+  const moeAuto = !(tu.adv && tu.adv.moe === "off") && !advOk(tu, "ncmoe");
   return 'MEM="--cache-ram ' + cram + '"\n'
     + (slotsOn(tu) ? 'S="$HOME/.meridian/slots"; mkdir -p "$S"; MEM="$MEM --slot-save-path $S"; ls -1t "$S" 2>/dev/null | { T=0; while IFS= read -r f; do z=$(stat -c %s "$S/$f" 2>/dev/null || echo 0); T=$((T+z)); [ $T -gt ' + (cap * 1048576) + ' ] && rm -f "$S/$f"; done; }\n' : '')
     + (moeAuto ? '[ "$MOEN" -gt 0 ] 2>/dev/null && [ "$NGL" != 0 ] && { MEM="$MEM --cpu-moe"; echo "MOE experts in mapped memory (--cpu-moe)"; }\n' : '');
@@ -3005,7 +3004,7 @@ function meshScript(m, o) {
     + 'while :; do\n'
     + '  start; i=0\n'
     + '  while [ $i -lt 170 ]; do\n'
-    + '    curl -s -m 2 http://127.0.0.1:' + port + '/health 2>/dev/null | grep -q ok && { echo READY; [ -n "$LF" ] && zl; [ -n "$LF" ] && echo "LORA_IDS $(curl -s -m 3 http://127.0.0.1:' + port + '/lora-adapters 2>/dev/null | tr -d "\\n")"; echo "BACKEND $BK"; echo "SPEC ${SPECT:-off}"; echo "MTP $MTPN"; V=$(grep -m1 -i "matrix cores" $L | sed "s/.*matrix cores/matrix cores/"); [ -n "$V" ] && echo "VKINFO $V"; N=$(curl -s -m 3 http://127.0.0.1:' + port + '/props 2>/dev/null | grep -o "n_ctx.:[0-9]*" | head -1 | grep -o "[0-9]*$"); [ -n "$N" ] && echo "NCTX $N"; exit 0; }\n'
+    + '    curl -s -m 2 http://127.0.0.1:' + port + '/health 2>/dev/null | grep -q ok && { echo READY; [ -n "$LF" ] && zl; [ -n "$LF" ] && echo "LORA_IDS $(curl -s -m 3 http://127.0.0.1:' + port + '/lora-adapters 2>/dev/null | tr -d "\\n")"; echo "BACKEND $BK"; echo "SPEC ${SPECT:-off}"; echo "MTP $MTPN"; V=$(grep -m1 -i "matrix cores" $L | sed "s/.*matrix cores/matrix cores/"); [ -n "$V" ] && echo "VKINFO $V"; N=$(curl -s -m 3 http://127.0.0.1:' + port + '/props 2>/dev/null | grep -o "n_ctx.:[0-9]*" | head -1 | grep -o "[0-9]*$"); [ -n "$N" ] && echo "NCTX $N"; ' + fwWatch(port) + 'exit 0; }\n'
     + '    kill -0 $P 2>/dev/null || break\n'
     + '    sleep 1; i=$((i+1))\n'
     + '  done\n'
@@ -3105,7 +3104,7 @@ function scanModels(folder) {
       .filter(function (f, i, a) { return a.findIndex(function (g) { return g.path === f.path; }) === i; });
     /* adapters (*.<slot>.lora.gguf) are not models: they go to X.mesh.adapters (full scans only) */
     const isAd = function (f) { return /\.lora\.gguf$/i.test(f.path); };
-    /* Embedding GGUFs and rerankers are never chat/mesh candidates: they are offered to ports 8090 and 8089 (3.0.36) */
+    /* Embedding GGUFs and rerankers are never chat/mesh candidates: they belong to 8085 (embedding) and 8089 (reranker), 3.0.37 */
     if (!folder && r.ok) X.mesh.semantic = list.filter(function (f) { return /embed|rerank/i.test(f.path) && !/\.lora\.gguf$|mmproj/i.test(f.path); });
     list = list.filter(function (f) { return !/embedding|rerank/i.test(f.path); });
     const ads = list.filter(isAd); list = list.filter(function (f) { return !isAd(f); });
@@ -3130,7 +3129,7 @@ function scanModels(folder) {
 }
 function addModel(path, mmproj, bytes) {
   path = meshPath(path); if (!/\.gguf$/i.test(path)) { toast("Pick a .gguf file"); return; }
-  if (/embedding|rerank/i.test(path)) { toast("Embedding models and rerankers go on ports 8090 and 8089 (Tweaks › Ports)."); return; }
+  if (/embedding|rerank/i.test(path)) { toast("Embedding models belong to 8085, rerankers to 8089 (Tweaks › llama.cpp)."); return; }
   mmproj = String(mmproj || "").trim() ? meshPath(mmproj) : "";
   if (meshModels().some(function (m) { return meshPath(m.file) === path; })) { toast("Already in the list"); return; }
   const base = path.replace(/^.*\//, "").replace(/\.gguf$/i, "");
@@ -3209,7 +3208,10 @@ function releaseRam() {
 }
 /* 3.0.32: what the family status shows (meridian-watch.js) */
 function watchSay(what, level) { try { if (window.MeridianWatch) MeridianWatch.say(what, level); } catch (e) { } }
-function meshLoad(m) {
+/* 3.0.37 Guard › Quiet the phone: when it is on, the apps a model does not need stop before any model loads */
+function quietFirst() { return window.PhoneFocus && PhoneFocus.auto() ? PhoneFocus.run().then(function (r) { if (r && r.ok && r.msg) toast(r.msg); }, function () { }) : Promise.resolve(); }
+function meshLoad(m) { return quietFirst().then(function () { return meshLoadNow(m); }); }
+function meshLoadNow(m) {
   return new Promise(function (resolve) {
     if (live) { live.status = "Freeing RAM, then loading " + m.name + "…"; paint(); }
     meshFreeRam();
@@ -3242,14 +3244,14 @@ function meshLoad(m) {
     go(0);
   });
 }
-/* ---------- 2.6.13: the fix ladder (Tweaks › Pipeline) ----------
+/* ---------- 2.6.13: the fix ladder (its seats in Tweaks › Ports, kept by Tweaks › Framework) ----------
    Parallel's Diagnose fixes in up to three steps, a model of its own for each on its own llama-server:
      FIXER   8080  the model that answers, or the one picked: three candidates
      HELPER  8081  any model picked: the fixer's failed attempts plus the debugger's view; it looks at the problem anew
      JUDGE   8082  any model picked: both attempts, what each did, the debugger's view; it writes the last fix
    A step runs only when the one before failed the Sandbox (f_k = F(x,e); h = H(x,e,f*,D); j = J(x,e,f*,h,D)).
-   Every model runs with its own full llama.cpp settings (its card in Tweaks). Load all starts the three; Parallel wakes
-   any that is not running from ~/.meridian/engine/<role>.sh, which Chat writes with every model job. */
+   Every model runs with its own full llama.cpp settings (its card in Tweaks). 3.0.37: Core starts a line a job needs
+   (the Framework below), from ~/.meridian/ports/<port>/start.sh, which Chat writes with every model job. */
 /* 3.0.30 the servers come from the one table (docs/ports.json models, MeridianBus.models()): Chat starts its helper and judge
    on the ports named there; any model size (the owner's choice, no limit) */
 function rolePort(name, fallback) { try { const m = window.MeridianBus && MeridianBus.models(); const p = m && Object.keys(m.servers).find(function (k) { return m.servers[k].owner === "chat" && m.servers[k].name === name; }); return p ? Number(p) : fallback; } catch (e) { return fallback; } }
@@ -3273,22 +3275,67 @@ function anyRoleUp() { const p = pipeState(); return ROLE_KEYS.some(function (r)
 function tuneSig(tu) { return JSON.stringify([tu.ctx, tu.threads, tu.backend, tu.ngl, tu.cores, tu.ctk, tu.fa, tu.b, tu.ub, tu.n, tu.think, tu.extra, tu.adv]); }
 /* no record at all (started by an older Chat) counts as old too: one restart and it is known */
 function fixerStale(m) { return !!(m && X.mesh.loaded === m.id && m.sig !== tuneSig(meshTuneFor(m))); }
-function roleStale(r) { const p = pipeState(), m = roleModel(r); return !!(m && p.up[r] === m.id && p.sig[r] !== tuneSig(meshTuneFor(m))); }
-function anyStale() { return fixerStale(fixerModel()) || ROLE_KEYS.some(roleStale); }
 function roleScript(r, m) { return meshScript(m, { port: ROLES[r].port, log: ROLES[r].log, kill: killPort(ROLES[r].port), noMm: true }); }
 /* something else stopped every llama-server (speed test, Fit check): no helper or judge runs any more */
 function rolesDown() { const p = pipeState(); ROLE_KEYS.forEach(function (r) { p.up[r] = ""; p.nctx[r] = 0; }); }
-/* Parallel can wake each one: Chat writes the exact script each starts with (its current settings) to
-   ~/.meridian/engine/<role>.sh with every model job. The fixer's script stops only what runs on 8080. */
+/* ---------- 3.0.37 the Framework (Tweaks › Framework; docs/ports.json models: keep, idle, processes) ----------
+   Each Chat port is kept always (never sleeps), on demand (Core starts it when a job needs it; it sleeps after its idle
+   minutes) or by hand (only the owner starts and stops it). The table gives the defaults; the owner's choice is X.framework
+   and reaches Core in prm.engine "framework". Chat writes how each port starts (~/.meridian/ports/<port>/start.sh, the exact
+   script it runs, with its current settings) with every model job, and each server it starts launches
+   ~/.meridian/ports/idle-watch.sh, which stops it after its idle minutes (ports/<port>/idle) without a request. */
+function fwTable() { try { return (window.MeridianBus && MeridianBus.models && MeridianBus.models()) || null; } catch (e) { return null; } }
+function fwPorts() { const t = fwTable(); return t ? Object.keys(t.servers).filter(function (p) { return t.servers[p].owner === "chat"; }).map(Number).sort() : [8080, 8081, 8082, 8089]; }
+function fwOf(port) {
+  const t = fwTable(), s = (t && t.servers[String(port)]) || {}, own = (X.framework || {})[String(port)] || {};
+  const keep = /^(always|demand|manual)$/.test(own.keep) ? own.keep : /^(always|demand|manual)$/.test(s.keep) ? s.keep : "manual";
+  let idle = /^\d{1,3}$/.test(String(own.idle)) ? Number(own.idle) : Number(s.idle) || 0;
+  if (Number(port) === 8089 && window.MeridianPortWin) idle = Number(MeridianPortWin.semCfg(8089).idle) || 0;   /* 8086 puts the reranker to sleep */
+  return { keep: keep, idle: keep === "demand" ? Math.min(720, idle) : 0 };
+}
+function fwState() { const o = {}; fwPorts().forEach(function (p) { o[p] = fwOf(p); }); return o; }
+function fwSet(port, k, v) {
+  if (!X.framework || typeof X.framework !== "object") X.framework = {};
+  const o = X.framework[String(port)] = Object.assign({}, X.framework[String(port)]);
+  if (k === "keep" && /^(always|demand|manual)$/.test(v)) o.keep = v;
+  if (k === "idle" && /^\d{1,3}$/.test(String(v))) { o.idle = Math.min(720, Number(v)); if (Number(port) === 8089 && window.MeridianPortWin) MeridianPortWin.semCfg(8089).idle = String(o.idle); }
+  saveX(); brainSync();
+  if (termuxFree()) termuxRun(fwIdleScript() + "echo OK", 40);
+}
+/* each port's idle minutes, read by its watcher every minute (0 = never); 8089's by 8086 */
+function fwIdleScript() { const fw = fwState(); return Object.keys(fw).map(function (p) { return 'mkdir -p "$HOME/.meridian/ports/' + p + '"; echo ' + fw[p].idle + ' > "$HOME/.meridian/ports/' + p + '/idle"\n'; }).join(""); }
+const IDLE_WATCH = '#!/data/data/com.termux/files/usr/bin/sh\n'
+  + '# written by Meridian Chat (Tweaks › Framework): stops the llama-server on port $1 after its idle minutes without a request\n'
+  + '# (~/.meridian/ports/$1/idle, read every minute; 0 = never). $2 is its log: every request is a "POST /" line there.\n'
+  + 'P="$1"; L="$2"; D="$HOME/.meridian/ports/$P"; mkdir -p "$D"\n'
+  + 'O=$(cat "$D/watch.pid" 2>/dev/null); [ -n "$O" ] && [ "$O" != "$$" ] && kill -0 "$O" 2>/dev/null && exit 0\n'
+  + 'echo $$ > "$D/watch.pid"; last=-1; quiet=0\n'
+  + 'while sleep "${MERIDIAN_WATCH_S:-60}"; do\n'
+  + '  S=""; for p in $(pgrep -x llama-server); do tr "\\0" " " < /proc/$p/cmdline 2>/dev/null | grep -q -- "--port $P " && S=$p; done\n'
+  + '  [ -z "$S" ] && break\n'
+  + '  I=$(cat "$D/idle" 2>/dev/null); case "$I" in ""|*[!0-9]*) I=0;; esac\n'
+  + '  n=$(grep -c "POST /" "$L" 2>/dev/null); [ -n "$n" ] || n=0\n'
+  + '  if [ "$I" = 0 ] || [ "$n" != "$last" ]; then last=$n; quiet=0; continue; fi\n'
+  + '  curl -s -m 2 "http://127.0.0.1:$P/slots" 2>/dev/null | grep -q \'"is_processing":true\' && { quiet=0; continue; }\n'
+  + '  quiet=$((quiet + 1))\n'
+  + '  [ "$quiet" -ge "$I" ] && { kill "$S"; echo "$(date "+%F %T") port $P slept after $I idle minutes" >> "$D/sleep.log"; break; }\n'
+  + 'done\n'
+  + 'rm -f "$D/watch.pid"\n';
+/* the line every start of a Chat server ends with when it is up: its watcher, detached, one per port */
+function fwWatch(port) { return 'W=$HOME/.meridian/ports/idle-watch.sh; [ -f "$W" ] && (setsid nohup sh "$W" ' + port + ' "$L" >/dev/null 2>&1 < /dev/null &); '; }
+/* the Lab measures one model alone (docs/ports.json processes: lab, exclusive): the other on-demand Chat ports stop first */
+function fwAlone() { let c = Promise.resolve(); ROLE_KEYS.forEach(function (r) { if (fwOf(ROLES[r].port).keep === "demand") c = c.then(function () { return roleStop(r); }); }); return c; }
 function wakeWrite() {
-  const D = "$HOME/.meridian/engine", f = fixerModel();
-  const put = function (name, sc) { return 'printf %s ' + sq(btoa(unescape(encodeURIComponent("#!/data/data/com.termux/files/usr/bin/sh\n# written by Meridian Chat; Parallel runs it to wake this model\n" + sc + "\n")))) + ' | base64 -d > "' + D + '/' + name + '.$$" && mv "' + D + '/' + name + '.$$" "' + D + '/' + name + '"\n'; };
-  let out = 'mkdir -p "' + D + '"; rm -f "' + D + '/reader.sh"\n';
+  const D = "$HOME/.meridian/ports", f = fixerModel();
+  const b64 = function (t) { return sq(btoa(unescape(encodeURIComponent(t)))); };
+  const put = function (port, sc) { return 'mkdir -p "' + D + '/' + port + '"; printf %s ' + b64("#!/data/data/com.termux/files/usr/bin/sh\n# written by Meridian Chat: how port " + port + " starts; Core runs it when a job needs this port (Tweaks › Framework)\n" + sc + "\n") + ' | base64 -d > "' + D + '/' + port + '/start.sh"\n'; };
+  const drop = function (port) { return 'rm -f "' + D + '/' + port + '/start.sh"\n'; };
+  let out = 'rm -rf "$HOME/.meridian/engine"; mkdir -p "' + D + '"; printf %s ' + b64(IDLE_WATCH) + ' | base64 -d > "' + D + '/idle-watch.sh"\n';
   try {
-    out += f && !f.missing ? put("fixer.sh", meshScript(f, { kill: killPort(MAIN_PORT) })) : 'rm -f "' + D + '/fixer.sh"\n';
-    ROLE_KEYS.forEach(function (r) { const m = roleModel(r); out += m ? put(r + ".sh", roleScript(r, m)) : 'rm -f "' + D + '/' + r + '.sh"\n'; });
+    out += f && !f.missing ? put(MAIN_PORT, meshScript(f, { kill: killPort(MAIN_PORT) })) : drop(MAIN_PORT);
+    ROLE_KEYS.forEach(function (r) { const m = roleModel(r); out += m ? put(ROLES[r].port, roleScript(r, m)) : drop(ROLES[r].port); });
   } catch (e) { return ""; }
-  return out;
+  return out + fwIdleScript();
 }
 let roleBusy = "";
 function termuxFree() { return !busy && !roleBusy && !benchBusy && !autoSizing && !(typeof fitUi === "object" && fitUi.busy); }
@@ -3298,7 +3345,7 @@ function roleStart(r) {
   if (!m) return Promise.resolve({ ok: true });
   if (roleBusy) return Promise.resolve({ ok: false, msg: "Another model is starting." });
   roleBusy = r; meshFreeRam();
-  return termuxRun(wakeWrite() + roleScript(r, m), 400).then(function (res) {
+  return quietFirst().then(function () { return termuxRun(wakeWrite() + roleScript(r, m), 400); }).then(function (res) {
     roleBusy = "";
     const out = String(res.out || ""), p = pipeState();
     if (/READY/.test(out)) {
@@ -3321,8 +3368,8 @@ function roleStop(r) {
   p.up[r] = ""; p.nctx[r] = 0; saveX(); brainSync();
   return termuxRun(killPort(ROLES[r].port) + "echo STOPPED", 40).then(function (res) { return /STOPPED/.test(String(res.out || "")); });
 }
-/* after a change in the Pipeline card: stop what is no longer picked, restart what changed model; the rest waits for
-   Load all or for Parallel to wake it */
+/* after a seat changed in Ports: stop what is no longer picked; the rest starts when it is loaded or when Core starts it
+   for a job (the Framework) */
 function pipeSync() {
   const p = pipeState();
   let chain = Promise.resolve();
@@ -3332,36 +3379,6 @@ function pipeSync() {
   });
   chain.then(function () { brainSync(); if (termuxFree()) termuxRun(wakeWrite() + "echo OK", 40); });
 }
-/* "Load all now": the fixer on 8080, then the helper on 8081 and the judge on 8082, one after the other */
-function pipeLoad(onlyStale) {
-  const f = fixerModel();
-  if (!f) { toast("Put a model on port 8080 in Tweaks › Ports first"); return Promise.resolve(); }
-  if (!termuxFree()) { toast("Wait for the current job to finish"); return Promise.resolve(); }
-  const need = function (r) { const m = roleModel(r); return m && (onlyStale ? roleStale(r) : pipeState().up[r] !== m.id || roleStale(r)); };
-  const fNeed = onlyStale ? fixerStale(f) : X.mesh.loaded !== f.id || fixerStale(f);
-  const focus = window.PhoneFocus && PhoneFocus.auto() && (fNeed || ROLE_KEYS.some(need)) ? PhoneFocus.run().then(function (r) { toast(r.msg); }) : Promise.resolve();
-  let chain = focus.then(function () { return fNeed ? (toast("Loading " + f.name + " as 1…"), X.mesh.loaded = "", meshLoad(f)) : { ok: true }; });
-  ROLE_KEYS.forEach(function (r) {
-    chain = chain.then(function (prev) {
-      paint();
-      if (prev && !prev.ok) return prev;
-      if (!need(r)) return { ok: true };
-      toast("Starting " + roleModel(r).name + " as " + ROLES[r].title + "…");
-      return roleStart(r);
-    });
-  });
-  return chain.then(function (res) { paint(); toast(res && !res.ok ? String(res.msg).split("\n")[0] : "Ready: " + [f.name].concat(ROLE_KEYS.map(roleModel).filter(Boolean).map(function (m) { return m.name; })).join(", ")); });
-}
-/* "Test all": each picked model with its own settings, one after the other */
-function pipeBench() {
-  const ms = [fixerModel()].concat(ROLE_KEYS.map(roleModel)).filter(function (m, i, a) { return m && a.indexOf(m) === i; });
-  if (!ms.length) { toast("Put a model on port 8080 in Tweaks › Ports first"); return; }
-  if (!termuxFree()) { toast("Wait for the current job to finish"); return; }
-  let chain = Promise.resolve();
-  ms.forEach(function (m) { chain = chain.then(function () { toast("Speed test: " + m.name + "…"); return benchRun(m).then(paint); }); });
-  chain.then(function () { toast("Speed tests done. Models load again when needed."); });
-}
-
 /* ---------- 2.4.5: old built-in entries, real context, prompt fit, errors ---------- */
 /* ids of the three models that 2.1-2.4 put in the list by themselves; dropped when their file is not on the phone */
 const OLD_BUILTIN = ["q4", "q9", "g4"];
@@ -4774,7 +4791,7 @@ function brainState() {
   let o = { v: 1, url: "", name: "", file: "", mmproj: "", ctx: 8192, mesh: false, at: Date.now() };
   if (X.mesh && X.mesh.on) {
     const ms = meshModels().filter(modelOn);
-    /* 2.6.7: a fixer picked in Tweaks › Pipeline is the model 8080 is for; without one, as before */
+    /* 2.6.7: a fixer on port 8080 (Tweaks › Ports) is the model 8080 is for; without one, as before */
     const fx = pipeModel(pipeState().fixer);
     const m = fx || ms.find(function (x) { return x.id === X.mesh.lock; }) || ms.find(function (x) { return x.id === X.mesh.loaded; }) || ms[0];
     o.mesh = true; o.url = "http://127.0.0.1:" + MAIN_PORT + "/v1";
@@ -4784,11 +4801,12 @@ function brainState() {
     const byLevel = ms.slice().sort(function (x, y) { return meshLevel(x) - meshLevel(y); });
     const rd = byLevel.find(function (x) { return meshLevel(x) >= 3; }) || byLevel[byLevel.length - 1];
     if (rd) o.reading = { name: rd.name, file: meshPath(rd.file), mmproj: "", level: meshLevel(rd) };
-    /* the fix ladder's helper (8081) and judge (8082): published whenever picked; Parallel wakes one that is not running.
+    /* the fix ladder's helper (8081) and judge (8082): published whenever picked; Core starts one that is not running.
        think: its own Thinking setting, so Parallel lets it think before it answers */
     const ps = pipeState();
     ROLE_KEYS.forEach(function (r) { const m = roleModel(r); if (m) o[r] = { url: "http://127.0.0.1:" + ROLES[r].port + "/v1", name: m.name, ctx: (ps.up[r] === m.id && ps.nctx[r]) || meshTuneFor(m).ctx, up: ps.up[r] === m.id, think: !!meshTuneFor(m).think }; });
     o.tune = meshTune();
+    o.framework = fwState();   /* 3.0.37 the owner's keep and idle per port: Core starts and keeps ports by it */
   } else if (/^http:\/\/(127\.0\.0\.1|localhost):\d+/.test(cfg.baseUrl || "")) {
     o.url = String(cfg.baseUrl).replace(/\/+$/, ""); if (!/\/v1$/.test(o.url)) o.url += "/v1"; o.name = "Local model";
   }

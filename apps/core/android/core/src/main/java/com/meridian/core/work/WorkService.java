@@ -102,6 +102,7 @@ public class WorkService extends Service {
         if ("http".equals(kind)) http(app, verified, id, str(in, "url"), str(in, "job"), str(in, "path"), str(in, "body"), str(in, "headers"), in.getBooleanExtra("stream", false));
         else if ("shell".equals(kind)) shell(app, id, str(in, "cmd"));
         else if ("termux".equals(kind)) { if (in.getBooleanExtra("stream", false)) termuxStream(app, id, str(in, "script")); else termux(app, id, str(in, "script")); }
+        else if ("wake".equals(kind)) wake(app, id, str(in, "job"));
         done();
         return START_NOT_STICKY;
     }
@@ -236,6 +237,16 @@ public class WorkService extends Service {
             if (routed) {
                 ModelGate.Route r = ModelGate.resolve(job, app, verified, PROBE, ModelGate.BREAKER, t0);
                 tried.addAll(r.tried);
+                /* 3.0.37 the Framework: no server for the job, so Core starts the first one of its order that may be started
+                   (keep always or demand) and waits for it; then the job is routed again */
+                if (r.none()) {
+                    String eng = FamilyDataProvider.portData(WorkService.this, "prm.engine", null);
+                    int w = Residency.target(job, PROBE, eng);
+                    if (w > 0) {
+                        put(WorkService.this, app, id, "running", "http", "", 0, "", System.currentTimeMillis() - t0, null, routeJson(job, w, "starting the " + ModelGate.role(w) + " on " + w, tried));
+                        if (wakeWait(app, id, w, eng, tried)) { ModelGate.BREAKER.release(w); r = ModelGate.resolve(job, app, verified, PROBE, ModelGate.BREAKER, System.currentTimeMillis()); tried.addAll(r.tried); }
+                    }
+                }
                 if (r.none()) {
                     put(WorkService.this, app, id, "error", "http", "", 0, "no-model: " + r.why, 0, null, routeJson(job, 0, r.why, tried));
                     end(app, id);
@@ -267,7 +278,7 @@ public class WorkService extends Service {
             }
             final String jobKey = app + ":" + id;
             StringBuilder sb = new StringBuilder();
-            int code = 0; String err = "";
+            int code = 0; String err = ""; boolean woke = false;
             while (true) {
                 HttpURLConnection c = null;
                 sb.setLength(0); code = 0; err = "";
@@ -301,6 +312,12 @@ public class WorkService extends Service {
                     }
                 } catch (Throwable t) { err = t.getClass().getSimpleName() + ": " + t.getMessage(); }
                 finally { if (c != null) try { c.disconnect(); } catch (Throwable ignored) { } IN_USE.remove(jobKey); }
+                if (!routed && direct > 0 && owner != null && code == 0 && !woke && LIVE.containsKey(jobKey) && ModelGate.failover(code, err, "") && url.contains("/completion")) {
+                    /* 3.0.37 an app's own server slept (Framework, idle minutes): Core starts it and asks once more */
+                    woke = true;
+                    String eng = FamilyDataProvider.portData(WorkService.this, "prm.engine", null);
+                    if (Residency.wakeable(direct, eng) && PROBE.look(direct) == ModelGate.Health.DOWN && wakeWait(app, id, direct, eng, tried)) continue;
+                }
                 if (!routed || !LIVE.containsKey(jobKey)) break;
                 if (!ModelGate.job(job).chain()) break;   /* a seat has no next server: its answer, or its error, is the result */
                 if (!ModelGate.failover(code, err, sb.toString()) || (stream && code > 0 && code < 400 && sb.length() > 0)) {
@@ -590,6 +607,42 @@ public class WorkService extends Service {
             put(WorkService.this, app, id, r.ok ? "done" : "error", "shell", r.out, r.code, r.err, System.currentTimeMillis() - t0);
             end(app, id);
         } });
+    }
+
+    /* ---------------------------------------------------------------- 3.0.37 the Framework: Core starts model servers */
+    private static final Map<Integer, Long> WAKING = new ConcurrentHashMap<Integer, Long>();
+    /** a "wake" job: start one server (a port, or a job's first port Core may start); the script's output is the result */
+    private void wake(String app, String id, String jobOrPort) {
+        String eng = FamilyDataProvider.portData(this, "prm.engine", null);
+        int port = Residency.portOf(jobOrPort, eng);
+        if (port == 0) { begin(app, id, label(app) + " model start"); fail(app, id, "Core does not start \"" + jobOrPort + "\": it is no model server Core may start (Chat › Tweaks › Framework)."); return; }
+        termux(app, id, Residency.wakeScript(port, eng));
+    }
+    /** starts one server once (a second job for it waits for the same start) and waits until it answers; false when it did
+     *  not (nothing to start it with, no memory: it stays down; or the wait ran out or the job was cancelled) */
+    private boolean wakeWait(String app, String id, int port, String eng, java.util.List<String> tried) {
+        long t0 = System.currentTimeMillis();
+        Long since = WAKING.get(port);
+        if (since == null || t0 - since > Residency.WAKE_MS) {
+            WAKING.put(port, t0);
+            termuxAllowed();
+            String e = runTermux(Residency.wakeScript(port, eng), null);
+            if (e != null) { WAKING.remove(port); tried.add(port + " not started: " + e); return false; }
+        }
+        Gate g = new Gate(port); String key = app + ":" + id; GATES.put(key, g);
+        try {
+            boolean seen = false;
+            while (System.currentTimeMillis() - t0 < Residency.WAKE_MS && !g.cancelled) {
+                try { Thread.sleep(1500); } catch (InterruptedException ie) { break; }
+                ModelGate.Health h = PROBE.look(port);
+                if (h == ModelGate.Health.UP || h == ModelGate.Health.BUSY) { tried.add(port + " started by Core"); return true; }
+                if (h == ModelGate.Health.LOADING) seen = true;
+                /* never came up at all: no start script, no memory or a model that failed; the job goes on without it */
+                if (!seen && System.currentTimeMillis() - t0 > 45_000L) { tried.add(port + " did not start (Chat › Tweaks › Framework)"); return false; }
+            }
+            tried.add(port + (g.cancelled ? " start left: the job was cancelled" : " still loading after " + (Residency.WAKE_MS / 1000) + " s"));
+            return false;
+        } finally { GATES.remove(key); WAKING.remove(port); }
     }
 
     /* ---------------------------------------------------------------- Termux jobs; TermuxDone writes the result */

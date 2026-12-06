@@ -79,10 +79,10 @@ function shellRun(script, env) {
   ok(/SPEC draft-simple/.test(run2d.out) && /-md \S*Qwen3\.5-0\.8B/.test(run2d.args), "Draft model only: the matching draft model is used", run2d.out.split("\n").filter((l) => /SPEC/.test(l)).join(" "));
 
   /* 3. a server that refuses the speculative flags: only they go */
-  const withAd = await p.evaluate((ad) => { const m = X.mesh.models[0]; X.mesh.adapters = [{ file: ad, slot: "chat" }]; m.tune = Object.assign({}, m.tune, { kvu: "on" }); return meshScript(m); }, ad);
+  const withAd = await p.evaluate((ad) => { const m = X.mesh.models[0]; X.mesh.adapters = [{ file: ad, slot: "chat" }]; m.tune = Object.assign({}, m.tune, { prio: "2" }); return meshScript(m); }, ad);
   const run3 = shellRun(withAd, { REFUSE_SPEC: "1" });
   const last = run3.args.trim().split("\n").pop() || "";
-  ok(/READY/.test(run3.out) && /NOTE speculative decoding did not start/.test(run3.out) && !/adapters did not load/.test(run3.out) && /--lora/.test(last) && /--kv-unified/.test(last) && !/--spec-type/.test(last),
+  ok(/READY/.test(run3.out) && /NOTE speculative decoding did not start/.test(run3.out) && !/adapters did not load/.test(run3.out) && /--lora/.test(last) && /--prio 2/.test(last) && !/--spec-type/.test(last),
     "a refused speculative flag is dropped alone: adapters and other options stay", last.slice(0, 160));
 
   /* 4. Fit check for a hybrid model */
@@ -99,7 +99,7 @@ function shellRun(script, env) {
   ok(F.rec > 40e6 && F.rec < 70e6 && F.spec0 === 0 && F.spec > 64e6 && F.spec < 200e6, "the recurrent state and the MTP head's memory are counted", Math.round(F.rec / 1048576) + " MiB state, " + Math.round(F.spec / 1048576) + " MiB MTP");
 
   /* 5. MoE */
-  const moeSc = await p.evaluate(() => { const m = X.mesh.models[3]; m.tune = { backend: "gpu" }; const a = meshScript(m); m.tune = { backend: "gpu", ot: "exps=CPU" }; const b = memOpts(m); m.tune = { backend: "gpu" }; return { a, b }; });
+  const moeSc = await p.evaluate(() => { const m = X.mesh.models[3]; m.tune = { backend: "gpu" }; const a = meshScript(m); m.tune = { backend: "gpu", ncmoe: "12" }; const b = memOpts(m); m.tune = { backend: "gpu" }; return { a, b }; });
   const run5 = shellRun(moeSc.a), run5d = shellRun(withAd);
   ok(/--cpu-moe/.test(run5.args) && /MOE experts/.test(run5.out) && !/--cpu-moe/.test(run5d.args) && !/cpu-moe/.test(moeSc.b), "a MoE model on the GPU keeps its experts in mapped memory; dense models and hand placement: untouched");
 
@@ -129,9 +129,8 @@ function shellRun(script, env) {
     const slow = specVerdict({ on: { tps: 8, dn: 50, da: 10, how: "draft-mtp" }, off: { tps: 10 } });
     const m = X.mesh.models[0]; m.mtp = 0; m.specTest = sp;
     drawerOpen = false; pipeState().fixer = m.id; X.llamaPort = 8080; PhonePage.section("run"); xsheet = "phone"; paint();   /* 3.0.35: llama.cpp › Run, the rest as a fast pick */
-    MeridianLlama.fastPick("adv", "mem"); paint(); let html = document.body.innerHTML;
-    MeridianLlama.fastPick("adv", "spec"); paint(); html += document.body.innerHTML;
-    MeridianLlama.fastPick(""); PhonePage.section("auto"); paint();
+    X.llamaRun = "adv"; paint(); const html = document.body.innerHTML;   /* 3.0.37: Run › Advanced, one screen */
+    X.llamaRun = "basic"; PhonePage.section("auto"); paint();
     return { sw, sp, slow, sliders: /data-xmt="0\|cram"/.test(html) && /data-xmt="0\|dmax"/.test(html), method: /data-xmt="0\|spec"/.test(html), test: /data-xmspec="0"/.test(html),
       hint: /no MTP head/.test(document.body.innerHTML + html) || /no MTP head/.test(html), verdict: /1\.24x/.test(html), sweep: !!document.querySelector("[data-xmsweep]"), key: adapterBaseKey("/m/Qwen3.5-4B-MTP-Q4_K_M.gguf") };
   });

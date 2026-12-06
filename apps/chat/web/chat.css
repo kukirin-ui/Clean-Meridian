@@ -1,11 +1,11 @@
 /* ===== Meridian Chat v17: depth / glass ===== */
-:root{--x-bg:#05060a;--x-glass:rgba(20,24,36,.62);--x-glass2:rgba(14,16,24,.94);--x-line:rgba(255,255,255,.09);--x-fg:#eef1f8;--x-mut:#8d95a8;--x-a:#8b7bff;--x-b:#4fd1ff;--x-me1:rgba(139,123,255,.30);--x-me2:rgba(79,209,255,.16);--x-code:#0b0e16;--x-shadow:0 18px 50px rgba(0,0,0,.55)}
+:root{--x-bg:#05060a;--x-glass:rgba(22,24,28,.62);--x-glass2:rgba(13,14,17,.95);--x-line:rgba(255,255,255,.09);--x-fg:#eef1f8;--x-mut:#8d95a8;--x-a:#8b7bff;--x-b:#4fd1ff;--x-me1:rgba(139,123,255,.30);--x-me2:rgba(79,209,255,.16);--x-code:#0b0e16;--x-shadow:0 18px 50px rgba(0,0,0,.55)}
 :root[data-theme="dark"]{--x-bg:#0d0f16}
 :root[data-theme="light"]{--x-bg:#eef0f7;--x-glass:rgba(255,255,255,.72);--x-glass2:rgba(250,251,255,.96);--x-line:rgba(20,24,40,.10);--x-fg:#151826;--x-mut:#5d6478;--x-me1:rgba(139,123,255,.22);--x-me2:rgba(79,209,255,.14);--x-code:#f3f4fa;--x-shadow:0 18px 40px rgba(40,40,90,.18)}
 html,body{background:var(--x-bg);color:var(--x-fg)}
 #app{position:fixed;inset:0;overflow:hidden;perspective:1200px}
 .x-bg{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-.x-orb{position:absolute;width:520px;height:520px;right:-180px;top:-220px;border-radius:50%;background:radial-gradient(circle at 35% 35%,rgba(139,123,255,.45),rgba(79,209,255,.12) 45%,transparent 70%);filter:blur(10px);animation:xfloat 14s ease-in-out infinite alternate}
+.x-orb{position:absolute;width:520px;height:520px;right:-180px;top:-220px;border-radius:50%;background:radial-gradient(circle at 35% 35%,rgba(200,210,225,.22),rgba(79,209,255,.08) 45%,transparent 70%);filter:blur(10px);animation:xfloat 14s ease-in-out infinite alternate}
 .x-floor{position:absolute;left:-30%;right:-30%;bottom:-40%;height:70%;transform:rotateX(72deg);transform-origin:50% 0;background-image:linear-gradient(rgba(79,209,255,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(139,123,255,.10) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(transparent,#000 40%,transparent)}
 html[data-theme="light"] .x-floor{opacity:.5}
 @keyframes xfloat{to{transform:translate(-60px,40px) scale(1.08)}}
@@ -782,3 +782,20 @@ details.pg-grp details.pg-grp{background:rgba(255,255,255,.02)}
 #pw-layer .tw-chips button.on{color:#fff;border-color:color-mix(in srgb,var(--x-a) 60%,transparent);background:color-mix(in srgb,var(--x-a) 24%,transparent)}
 #app .tw3 .tw-in.wide{text-align:left}
 .tw-sem{display:flex;flex-direction:column;gap:4px}
+
+/* 3.0.37 Tweaks › llama.cpp › Run: Basics | Advanced; Advanced is names only, two columns, the control under its name */
+#app .tw3 .tw-runseg{margin:0 0 6px}
+#app .tw3 .tw-adv .tw-g2 .tw-opt,#app .tw3 .tw-adv .tw-g4 .tw-opt{flex-direction:column;align-items:stretch;gap:3px;min-height:0;padding:4px 2px 5px 10px}
+#app .tw3 .tw-adv .tw-g2 .tw-in,#app .tw3 .tw-adv .tw-g2 .tw-sel,#app .tw3 .tw-adv .tw-g4 .tw-in{width:100%;max-width:none;height:28px}
+#app .tw3 .tw-adv .tw-opt .tw-l b{font-size:12px}
+#app .tw3 .tw-adv .tw-t{margin-top:6px}
+.tw-g4{display:grid;grid-template-columns:repeat(4,1fr);column-gap:8px}
+
+/* 3.0.37 Framework: keep and minutes on one line */
+#app .tw3 .fw-idle{width:52px;max-width:52px;margin-left:6px}
+#app .tw3 [data-fwkeep]{width:104px}
+
+/* 3.0.37 the welcome stays readable over the living background: a dark glass plate with cut corners, like the port cards */
+#app .x-empty .x-hi{position:relative;margin:0 0 12px;padding:10px 14px 4px;background:rgba(6,8,12,.66);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(170,190,210,.16);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+#app .x-empty .x-hi:before{content:"";position:absolute;left:0;top:0;width:2px;height:70%;background:linear-gradient(#9fe6ff,rgba(159,230,255,0));box-shadow:0 0 8px rgba(159,230,255,.7)}
+#app .x-empty .x-hi p{margin:6px 0 8px;color:#c9d2dc}

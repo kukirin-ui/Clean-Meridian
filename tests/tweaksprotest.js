@@ -30,9 +30,9 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undef
   ok(A.found, "models found on the phone open as a fast pick");
   await p.click('[data-pgsec="llama"]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => !!document.querySelector(".tw-llama") && !document.querySelector(".pw-card") && X.tweaksSec === "llama"), "a tab shows its place and is remembered");
-  for (const [s, sg] of [["models"], ["llama", "run"], ["llama", "build"], ["llama", "drivers"], ["llama", "presets"], ["auto"], ["pipe"], ["guard"]]) {
-    const o = await p.evaluate(([s, sg]) => { X.tweaksSec = s; if (sg) X.llamaSeg = sg; paint(); const pg = document.querySelector(".tw-page"); return { over: pg.scrollHeight - pg.clientHeight, bottom: pg.getBoundingClientRect().bottom, vh: innerHeight }; }, [s, sg]);
-    ok(o.over <= 0 && o.bottom <= o.vh + 1, "one screen, no scrolling: " + s + (sg ? " › " + sg : ""), JSON.stringify(o));
+  for (const [s, sg, rn] of [["models"], ["llama", "run", "basic"], ["llama", "run", "adv"], ["llama", "build"], ["llama", "drivers"], ["llama", "presets"], ["auto"], ["pipe"], ["guard"]]) {
+    const o = await p.evaluate(([s, sg, rn]) => { X.tweaksSec = s; if (sg) X.llamaSeg = sg; if (rn) X.llamaRun = rn; paint(); const pg = document.querySelector(".tw-page"); return { over: pg.scrollHeight - pg.clientHeight, bottom: pg.getBoundingClientRect().bottom, vh: innerHeight, n: pg.querySelectorAll(".tw-opt").length, fp: !!pg.querySelector("[data-tlfp]") && sg === "run" }; }, [s, sg, rn]);
+    ok(o.over <= 0 && o.bottom <= o.vh + 1 && !o.fp, "one screen, no scrolling: " + s + (sg ? " › " + sg : "") + (rn ? " › " + rn + " (" + o.n + " options)" : ""), JSON.stringify(o));
   }
 
   /* 2. build */
@@ -73,11 +73,14 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undef
 
   /* 3. llama.cpp options -> flags, and the start script */
   const R = await p.evaluate(() => {
-    const m = X.mesh.models[0]; m.tune = Object.assign({}, m.tune, { ot: "blk\\.(1[0-9])\\.ffn_.*_exps=CPU", tb: "8", kvu: "on", ropes: "yarn", seed: "42", miro: "2", dev: "Vulkan0;rm -rf", sme: "2" });
-    const sc = meshScript(m); return { opts: meshOpts(meshTuneFor(m)), sc };
+    const m = X.mesh.models[0]; m.tune = Object.assign({}, m.tune, { tb: "8", ropes: "2", prio: "2", poll: "100", cpustrict: "on", temp: "0.3", topk: "x", ncmoe: "12", sme: "2" });
+    const sc = meshScript(m);
+    const old = { v37: 0, cpumask: "0x3c0", ot: "exps=CPU", seed: "42", ropes: "yarn" }; tuneMigrate(old);
+    return { opts: meshOpts(meshTuneFor(m)), sc, old };
   });
-  ok(/-ot blk\\\.\(1\[0-9\]\)\\\.ffn_\.\*_exps=CPU/.test(R.opts) && /-tb 8/.test(R.opts) && /--kv-unified/.test(R.opts) && /--rope-scaling yarn/.test(R.opts) && /-s 42/.test(R.opts) && /--mirostat 2/.test(R.opts) && !/--device/.test(R.opts),
-    "each new option becomes exactly its flag; a value in the wrong form is left out", R.opts);
+  ok(/-tb 8/.test(R.opts) && /--rope-scaling yarn --rope-scale 2/.test(R.opts) && /--prio 2/.test(R.opts) && /--poll 100/.test(R.opts) && /--cpu-strict 1/.test(R.opts) && /--temp 0\.3/.test(R.opts) && !/--top-k/.test(R.opts) && /--n-cpu-moe 12/.test(R.opts),
+    "each merged option becomes exactly its flags; a value in the wrong form is left out", R.opts);
+  ok(R.old.cores === "6-9" && !("cpumask" in R.old) && !("ot" in R.old) && !("seed" in R.old) && !("ropes" in R.old), "settings from before 3.0.37 move in once: the CPU mask becomes Cores, the dropped options go", JSON.stringify(R.old));
   fs.writeFileSync(path.join(os.tmpdir(), "tp-start.sh"), R.sc);
   let shOk = true; try { execFileSync("sh", ["-n", path.join(os.tmpdir(), "tp-start.sh")]); } catch (e) { shOk = false; }
   ok(shOk && /set -f/.test(R.sc) && /use_build/.test(R.sc) && /\.meridian\/env/.test(R.sc) && /GGML_KLEIDIAI_SME=2/.test(R.sc), "the start uses your build, drivers and SME2, without globbing, and is valid shell");
@@ -90,10 +93,10 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undef
     const i = TweaksPro.builtin.findIndex((x) => /MoE/.test(x.name)); document.querySelector('[data-twload="' + i + '"]').click();
     const m = X.mesh.models.find((x) => x.id === "a1");
     const bad = TweaksPro.clean({ name: "x", run: { ctx: "8192" }, build: { gen: "rm -rf", vulkan: "yes", targets: ["llama-server", "evil"] }, env: { GGML_VK_DISABLE_F16: "1; rm" }, driver: "evil" });
-    return { saved, ot: m.tune.ot, msg: document.body.innerText.match(/"MoE[^"]*" loaded[^.]*/), bad };
+    return { saved, moe: m.tune.moe === "" && m.tune.ncmoe === "" && m.tune.ngl === 99, msg: document.body.innerText.match(/"MoE[^"]*" loaded[^.]*/), bad };
   });
   ok(P.saved.includes("Fast 4B"), "Save keeps the setup under its name");
-  ok(P.ot === "exps=CPU" && P.msg, "a built-in preset loads onto the model in focus", P.msg && P.msg[0]);
+  ok(P.moe && P.msg, "a built-in preset loads onto the model in focus", P.msg && P.msg[0]);
   ok(P.bad.run.ctx === "8192" && !("gen" in P.bad.build) && P.bad.build.vulkan === true && P.bad.build.targets.join() === "llama-server" && !P.bad.env.GGML_VK_DISABLE_F16 && !P.bad.driver,
     "an imported preset keeps only known parts with valid values", JSON.stringify(P.bad));
   ok(!errs.length, "no page errors", errs.join(" | "));

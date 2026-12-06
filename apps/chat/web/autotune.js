@@ -99,7 +99,7 @@
     var src = c.backend === "cpu" && p.cpu ? Object.assign({}, p, p.cpu) : p;
     if (c.backend !== "cpu" && val(p.ngl)) c.ngl = val(p.ngl);
     if (val(src.threads)) c.threads = val(src.threads);
-    if (val(src.cpumask)) { c.cpumask = val(src.cpumask).toLowerCase(); c.cores = ""; }
+    if (val(src.cpumask)) c.cores = maskCores(val(src.cpumask));   /* 3.0.37 one way to pin: Cores */
     if (val(p.ub) && (!p.ubUntil || (d.build && d.build < p.ubUntil))) c.ub = val(p.ub);
     if (val(p.fa) && !(c.backend === "cpu" && p.cpu)) c.fa = val(p.fa);
     if (val(p.ctk) === "f16") c.ctk = "f16";
@@ -254,7 +254,7 @@
   function cur(m) {
     var t = meshTuneFor(m), ngl = typeof meshNgl === "function" ? Number(meshNgl(m, t)) : (t.backend === "cpu" ? 0 : 99);
     var be = ngl === 0 ? "cpu" : ngl >= layers(m) ? "gpu" : "hybrid";
-    return { backend: be, ngl: ngl, threads: t.threads, cpumask: (t.adv && t.adv.cpumask) || coresMask(t.cores), ub: t.ub, fa: t.fa, ctk: t.ctk, sme: t.sme && t.sme !== "auto" ? t.sme : "" };
+    return { backend: be, ngl: ngl, threads: t.threads, cpumask: coresMask(t.cores), ub: t.ub, fa: t.fa, ctk: t.ctk, sme: t.sme && t.sme !== "auto" ? t.sme : "" };
   }
   function keepUndo(m) { var a = store(); a.undo[m.id] = { tune: JSON.parse(JSON.stringify(m.tune || {})), env: JSON.parse(JSON.stringify((X.build && X.build.env) || {})), at: Date.now() }; }
   function write(m, set, env) {
@@ -400,12 +400,11 @@
   function pack(t) { return { label: label(t.s), s: t.s, env: t.env || {}, r: { pp: t.r.pp, tg: t.r.tg, pp2: t.r.pp2 || 0, tg2: t.r.tg2 || 0, hot: !!t.r.hot, reps: t.r.reps || 1 } }; }
   /* apply one setup to the model (the winner, or the one the owner picked) */
   function use(m, c, nb, d, repaint) {
-    var s = c.s, set = { backend: s.backend, threads: s.threads, cpumask: s.cpumask || "", ub: s.ub || "", fa: s.fa || "auto", bin: s.bin || "", b: s.b || "", poll: s.poll != null ? s.poll : "", prio: s.prio || "", cpustrict: s.strict ? "on" : "", ncmoe: s.ncmoe != null ? s.ncmoe : "", mmap: s.nommap ? "off" : "" };
+    var s = c.s, set = { backend: s.backend, threads: s.threads, cores: s.cpumask ? maskCores(s.cpumask) : "", ub: s.ub || "", fa: s.fa || "auto", bin: s.bin || "", b: s.b || "", poll: s.poll != null ? s.poll : "", prio: s.prio || "", cpustrict: s.strict ? "on" : "", ncmoe: s.ncmoe != null ? s.ncmoe : "", mmap: s.nommap ? "off" : "" };
     /* the More options fields are written only when the setup has them: applying a setup never clears the owner's own */
     ["b", "poll", "prio", "cpustrict", "ncmoe", "mmap"].forEach(function (k) { if (set[k] === "" || set[k] == null) delete set[k]; });
     if (s.backend === "hybrid") set.ngl = nglOf(m, s); else if (s.backend === "gpu" || s.backend === "gpu-ffn" || s.backend === "gpu-attn") set.ngl = 99;
     if (s.sme) set.sme = s.sme;
-    if (set.cpumask) set.cores = "";
     var cx = d ? fitCtx(m, d, meshTuneFor(m)) : 0; if (cx) set.ctx = cx;
     keepUndo(m); write(m, set, c.env);
     var gain = nb ? Math.round((score(nb) / score(c.r) - 1) * 100) : 0;

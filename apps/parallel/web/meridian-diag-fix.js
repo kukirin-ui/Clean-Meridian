@@ -32,8 +32,8 @@
                the online model (3.0.00: Chat's online seat, through Chat; Parallel holds no key).
                Local models need Meridian Core: its work service makes the request to llama-server. Core is woken and
                waited for (CORE_WAIT_MS) before a request counts as refused.
-               Model lines by memory (2.6.31): line(role) loads a line, and stops the other lines first only when the
-               phone's free memory cannot hold it next to them, so a phone that holds one model still runs the ladder. There is no model-size
+               Model lines by memory (2.6.31; Core does it since 3.0.37): line(role) has Core start a line, which stops
+               the other on-demand lines first only when the phone's free memory cannot hold it next to them, so a phone that holds one model still runs the ladder. There is no model-size
                limit: each line's model is whatever is picked in Chat; only the phone's free memory decides.
      4. apply  regions go back into the whole file, bottom-up, only inside the lines the model was shown.
    The fix ladder, driven by meridian-autofeed.js:  x program, e error, V Sandbox verdict, D debugger view, T failed tries
@@ -747,52 +747,41 @@
       return stripThink(r.text);
     });
   }
-  /* ---------- the model lines, one in memory at a time (2.6.31) ----------
-     Chat runs each line on its own llama-server (1 fixer 8080, 2 helper 8081, 3 judge 8082) and keeps the exact script it
-     started each one with in ~/.meridian/engine/<role>.sh. A phone that cannot hold three models at once used to run out of
-     memory (or Android killed one) when the ladder reached line 2. line(role) is one Termux job: keep this line if it
-     already answers /health; else compare MemAvailable with what its model needs (1.2 x the file + 400 MB for the context
-     and the runtime) and, only when it does not fit, stop the other lines' servers first (only Meridian's own ports,
-     matched on the command line); then start it with Chat's script. A phone with room for all three keeps all three; a
-     phone with room for one runs them one after the other. No state is kept here: every call looks at what really runs, so a ladder that was interrupted (Parallel
-     closed, the phone slept) just goes on from what it finds. done() puts line 1 back when the ladder moved past it, so
-     Chat's own model answers again. A line that cannot load (no script, no file, no memory) is skipped with its reason. */
+  /* ---------- the model lines (3.0.37: the Framework) ----------
+     Chat runs each line on its own llama-server (1 fixer 8080, 2 helper 8081, 3 judge 8082) and writes how it starts each
+     one to ~/.meridian/ports/<port>/start.sh. Core starts a line: a job that finds its server down gets it started by Core
+     (docs/ports.json models, keep and idle), and line(role) asks Core for it at once (a "wake" job). Core keeps this line
+     if it already answers; else, only when the phone lacks the real RAM its model needs, it stops the other on-demand
+     servers first, then starts it with Chat's script. Nothing is kept here: every call looks at what really runs. done()
+     puts line 1 back when the ladder moved past it, so Chat's own model answers again. A line that cannot load (Chat never
+     started it, no file, no memory) is skipped with its reason. */
   var LINE_MS = 240000, LINE_PAUSE_MS = 120000, lineBusy = {}, lineFail = {}, lineMoved = false;
   var ROLE_N = { fixer: 1, helper: 2, judge: 3 };
   function portOf(url) { var m = /:(\d+)(?:\/|$)/.exec(String(url || "")); return m ? Number(m[1]) : 0; }
   function roleEngine(role) { var e = engine(); return role === "fixer" || !role ? e : e && e[role] && e[role].url ? e[role] : null; }
-  function linePorts() { var out = {}; ["fixer", "helper", "judge"].forEach(function (r) { var e = roleEngine(r), p = e ? portOf(e.url) : 0; if (p) out[r] = p; }); return out; }
-  function lineScript(role) {
-    var ports = linePorts(), mine = ports[role], stop = Object.keys(ports).filter(function (r) { return r !== role && ports[r] !== mine; }).map(function (r) { return ports[r]; });
-    return 'S="$HOME/.meridian/engine/' + role + '.sh"\n' +
-      'curl -s -m 2 http://127.0.0.1:' + mine + '/health 2>/dev/null | grep -q ok && { echo READY; echo UP; exit 0; }\n' +
-      '[ -f "$S" ] || { echo NOWAKE; exit 0; }\n' +
-      'F=$(sed -n "s/^F=\'\\(.*\\)\'$/\\1/p" "$S" | head -n 1); NEED=0\n' +
-      '[ -n "$F" ] && [ -f "$F" ] && NEED=$(( $(stat -c %s "$F") / 1048576 * 12 / 10 + 400 ))\n' +
-      /* 3.0.32 the model needs real RAM; what the background apps hold can move to RAM Plus (swap) when the model loads,
-         so their idle memory (Inactive(anon), at most what RAM Plus has free) counts as room; the model itself is never
-         counted on RAM Plus. RAMPLUS says it started that way, NOMEM gives all three numbers. */
-      'free_mb() { awk \'/^MemAvailable:/ {print int($2 / 1024)}\' /proc/meminfo; }\n' +
-      'move_mb() { awk \'/^SwapFree:/ {s=$2} /^Inactive\\(anon\\):/ {i=$2} END {print int((s<i?s:i) / 1024)}\' /proc/meminfo; }\n' +
-      'FREE=$(free_mb); MOVE=$(move_mb); [ -n "$MOVE" ] || MOVE=0\n' +
-      'if [ -n "$FREE" ] && [ "$FREE" -lt "$NEED" ]; then\n' +
-      '  for P in ' + (stop.join(" ") || "none") + '; do [ "$P" = none ] && continue; for p in $(pgrep -x llama-server); do tr "\\0" " " < /proc/$p/cmdline | grep -q -- "--port $P " && { kill $p; echo "STOPPED $P"; }; done; done\n' +
-      '  sleep 3; FREE=$(free_mb); MOVE=$(move_mb); [ -n "$MOVE" ] || MOVE=0\n' +
-      '  if [ "$FREE" -lt "$NEED" ]; then [ $((FREE + MOVE)) -ge "$NEED" ] && echo "RAMPLUS $NEED $FREE $MOVE" || { echo "NOMEM $NEED $FREE $MOVE"; exit 0; }; fi\n' +
-      'fi\n' +
-      'sh "$S"';
+  /* Core's "wake" job for this line's port; resolves { out } with the start's own words (READY, UP, STOPPED, NOMEM, NOWAKE) */
+  function coreWake(role) {
+    var e = roleEngine(role), port = e ? portOf(e.url) : 0, id = "fw" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    if (!port) return Promise.resolve({ out: "NOWAKE" });
+    return coreStart("wake", id, JSON.stringify({ job: String(port) })).then(function () {
+      return new Promise(function (resolve) {
+        var t0 = Date.now(), t = setInterval(function () {
+          var rec = null; try { var x = W.MeridianBus.read("tlm.work.parallel", id); rec = x ? x.data : null; } catch (x2) { rec = null; }
+          if (rec && rec.state !== "running") { clearInterval(t); resolve({ out: String(rec.text || "") + (rec.state === "done" ? "" : "\n" + String(rec.err || "")) }); return; }
+          if (Date.now() - t0 > LINE_MS) { clearInterval(t); try { W.MeridianWork.cancel(id); } catch (x3) { } resolve({ out: "line " + ROLE_N[role] + " was still starting after " + (LINE_MS / 1000) + " s" }); }
+        }, 700);
+      });
+    });
   }
   function line(role) {
     role = ROLE_N[role] ? role : "fixer";
     var eng = roleEngine(role), online = role === "fixer" && onlineReady();
     if (custom) return Promise.resolve({ ok: true });
-    if (!eng) return Promise.resolve(online ? { ok: true, online: true } : { ok: false, why: role === "fixer" ? "Chat has not shared a model yet, and no online model is set up in Chat" : "no model is picked for line " + ROLE_N[role] + " in Chat › Tweaks › Pipeline" });
+    if (!eng) return Promise.resolve(online ? { ok: true, online: true } : { ok: false, why: role === "fixer" ? "Chat has not shared a model yet, and no online model is set up in Chat" : "no model is picked for line " + ROLE_N[role] + " in Chat › Tweaks › Ports (its port 8081 or 8082)" });
     if (!coreInstalled()) return Promise.resolve(online ? { ok: true, online: true } : { ok: false, why: CORE_NEED + " It is not installed, or Parallel may not use it yet (open Core once)" });
     if (lineBusy[role]) return lineBusy[role];
     if (lineFail[role] && Date.now() - lineFail[role].at < LINE_PAUSE_MS) return Promise.resolve({ ok: false, why: lineFail[role].why });
-    var SB = W.MeridianSandbox;
-    if (!SB || typeof SB.job !== "function") return Promise.resolve({ ok: false, why: "the Sandbox runner is not on this page" });
-    var pr = SB.job(lineScript(role), LINE_MS).then(function (r) {
+    var pr = coreWake(role).then(function (r) {
       var out = String(r.out || ""), nm = /NOMEM (\d+) (\d+)(?: (\d+))?/.exec(out);
       if (/READY/.test(out)) {
         var rp = /RAMPLUS (\d+) (\d+) (\d+)/.exec(out);
@@ -800,7 +789,7 @@
         return { ok: true, loaded: !/\bUP\b/.test(out), stopped: (out.match(/STOPPED \d+/g) || []).length };
       }
       var why = nm ? "not enough memory for " + (eng.name || "its model") + " (about " + nm[1] + " MB of real RAM needed, " + nm[2] + " MB free" + (nm[3] != null ? ", and the background apps could move only " + nm[3] + " MB to RAM Plus" : "") + ")"
-        : /NOWAKE/.test(out) ? "Chat has not started line " + ROLE_N[role] + " yet on this version (open Chat › Tweaks › Pipeline › Load all now once)"
+        : /NOWAKE/.test(out) ? "Chat has not started line " + ROLE_N[role] + " on this phone yet (put a model on its port in Chat › Tweaks › Ports and load it once)"
         : /MISSING/.test(out) ? "the model file of line " + ROLE_N[role] + " is not on the phone" : "line " + ROLE_N[role] + " did not start: " + out.split("\n").filter(Boolean).slice(-2).join(" ").slice(0, 160);
       return { ok: false, why: why };
     }, function (e) { return { ok: false, why: String(e && e.message || e) }; }).then(function (r) {
@@ -851,7 +840,7 @@
     if (custom) return Promise.resolve(custom(p)).then(function (r) { return { text: String(r || ""), model: "custom" }; });
     var eng = roleEngine(role);
     if (role !== "fixer") {
-      if (!eng) return Promise.reject(new Error("No model is picked for line " + ROLE_N[role] + " in Chat › Tweaks › Pipeline."));
+      if (!eng) return Promise.reject(new Error("No model is picked for line " + ROLE_N[role] + " in Chat › Tweaks › Ports (its port 8081 or 8082)."));
       if (!coreInstalled()) return Promise.reject(new Error(CORE_NEED));
       p = Object.assign({}, p, { label: "Line " + ROLE_N[role] + " (" + (eng.name || role) + ")" });
       if (eng.think) {

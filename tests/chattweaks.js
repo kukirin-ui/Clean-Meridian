@@ -21,11 +21,11 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   });
   await p.addInitScript(chatSeed, { x: { mesh: { models: [model("a1", "Qwen3.5-4B", 4.5), model("b1", "K2-Horizon-4B", 5.1)], loaded: "a1" } } });
   await p.goto("file://" + path.join(ROOT, "out/assets/www/index.html")); await p.waitForTimeout(800);
-  await p.evaluate(() => { drawerOpen = false; xsheet = "mesh"; paint(); PhonePage.section("run"); paint(); });   /* 3.0.00: the llama.cpp section */   /* Local models: the Models part of the Tweaks page since 7b582ed */ await p.waitForTimeout(300);
-  await p.evaluate(() => { document.querySelectorAll('details.pg-d[data-pgopen="llama"], details.pg-d[data-pgopen="llama"] details').forEach(d => { d.open = true; }); }); await p.waitForTimeout(500);
+  /* 3.0.37: llama.cpp › Run › Advanced, every option merged by what it does, two per row */
+  await p.evaluate(() => { drawerOpen = false; xsheet = "phone"; X.llamaRun = "adv"; PhonePage.section("run"); paint(); }); await p.waitForTimeout(500);
   await p.screenshot({ path: "/tmp/chattweaks-1.png" });
   const g = await p.evaluate(() => {
-    const cells = Array.prototype.map.call(document.querySelectorAll('details.pg-d[data-pgopen="llama"][open] .pg-grid>label'), function (l) {
+    const cells = Array.prototype.map.call(document.querySelectorAll('.tw-adv .tw-g2>.tw-opt'), function (l) {
       const r = l.getBoundingClientRect(), f = l.querySelector("input,select").getBoundingClientRect(); return { l: r, f: f };
     });
     const rows = {}; cells.forEach(function (c) { const k = Math.round(c.l.top); (rows[k] = rows[k] || []).push(c); });
@@ -34,17 +34,17 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
     const inside = cells.every(function (c) { return c.f.top >= c.l.top - 1 && c.f.bottom <= c.l.bottom + 1; });
     return { n: cells.length, rows: Object.keys(rows).length, aligned: aligned, overlap: overlap, inside: inside, wide: document.documentElement.scrollWidth <= innerWidth };
   });
-  ok(g.n >= 6, "the fields are in the grid (context, threads and GPU layers are sliders above it)", JSON.stringify(g));
+  ok(g.n >= 10, "the Advanced options are in the grid (Keep in RAM, MoE experts, the steps, threads, scheduling, drafting…)", JSON.stringify(g));
   ok(g.rows >= 3 && g.rows * 2 >= g.n, "two per row", JSON.stringify(g));
   ok(g.aligned, "the fields in a row line up, even when a label wraps");
   ok(g.overlap === 0 && g.inside, "no cell runs into another, and each field stays inside its cell");
   ok(g.wide, "360 px: nothing wider than the screen");
   /* Phase C: Gaming's tweaks are Gaming's; Chat keeps no copy of them (no Phone tweaks, no Release RAM in this sheet) */
   const tw = await p.evaluate(() => ({ sec: !!document.querySelector("details.x-twk"), btn: document.querySelectorAll("[data-xtwrun],[data-xtwshow],[data-xtwval],[data-xtwram]").length,
-    text: /Phone tweaks/.test((document.querySelector('details.pg-d[data-pgopen="llama"][open]') || {}).textContent || "") }));
+    text: /Phone tweaks/.test((document.querySelector(".tw-page") || {}).textContent || "") }));
   ok(!tw.sec && !tw.btn && !tw.text, "no copy of Gaming's tweaks in Settings for this model", JSON.stringify(tw));
   await p.screenshot({ path: "/tmp/chattweaks-2.png" });
-  await p.evaluate(() => { PhonePage.section("models"); paint(); }); await p.waitForTimeout(200);   /* back to Tweaks › Models (3.0.00) */
+  await p.evaluate(() => { PhonePage.open("models"); PhonePage.section("models"); paint(); }); await p.waitForTimeout(200);   /* Tweaks › Ports › Model files (3.0.35) */
   const sy0 = await p.evaluate(() => { const s = document.querySelector(".x-sheet"); s.scrollTop = 300; return s.scrollTop; });
   await p.evaluate(() => document.querySelectorAll("[data-xmtile]")[1].click()); await p.waitForTimeout(40);   /* 3.0.32 the model's card opens from its tile */
   await p.evaluate(() => document.querySelector("[data-xmload]").click()); await p.waitForTimeout(40);

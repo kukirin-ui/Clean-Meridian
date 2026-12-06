@@ -1,4 +1,4 @@
-/* Meridian Chat 3.0.32: MoE models and the Master (Tweaks › Pipeline).
+/* Meridian Chat 3.0.32: MoE models and the Master (Tweaks › Framework › MoE master).
    A mixture-of-experts model keeps most of its weights in experts and uses only a few per token, so a file far bigger than
    the phone's memory can run: attention and the shared weights stay in real RAM (and on the GPU), the experts stay in the
    file and are read as needed (llama.cpp --cpu-moe; mapped memory). What decides if it fits is the part that must stay in
@@ -83,7 +83,7 @@
   }
   function failed(id) { failedAt[id] = Date.now(); }
 
-  /* ---------------------------------------------------------------- the card (in Tweaks › Pipeline) */
+  /* ---------------------------------------------------------------- the card (in Tweaks › Framework › MoE master) */
   function card() {
     var p = (typeof pipeState === "function") ? pipeState() : {}, s = st(), pr = s.probe, list = (typeof meshModels === "function" ? meshModels() : []).filter(function (m) { return info(m); });
     var mm = masterModel(), a = mm ? active(mm) : null;

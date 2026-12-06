@@ -37,7 +37,7 @@ public final class ModelGateRouteTest {
         assertEquals(4, ModelGate.job("write").ports.length);
         assertEquals(8083, ModelGate.job("write").ports[3]);   // NullCloud's own model is last
         assertNull(ModelGate.job("anything"));
-        assertEquals(5, ModelGate.CHAT_PORTS.length);           // 8080, 8081, 8082 and the semantic pair 8089, 8090 (3.0.36) belong to Chat
+        assertEquals(4, ModelGate.CHAT_PORTS.length);           // 8080, 8081, 8082 and the reranker 8089 (3.0.37) belong to Chat
     }
 
     @Test

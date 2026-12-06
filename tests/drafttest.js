@@ -41,7 +41,7 @@ function shellRun(script, env) {
 
   const S = await p.evaluate(() => {
     const m = X.mesh.models[0], m9 = X.mesh.models[1], set = (t) => { m.tune = Object.assign({ threads: "4" }, t); return meshScript(m); };
-    return { auto: set({}), gpu: set({ spec: "draft" }), cpu: set({ spec: "draft", backend: "cpu", ctk: "q8_0", tb: "6", cpumask: "0xf0" }), off: set({ spec: "off" }), mtp: meshScript(m9), known: draftFor(m) };
+    return { auto: set({}), gpu: set({ spec: "draft" }), cpu: set({ spec: "draft", backend: "cpu", ctk: "q8_0", tb: "6" }), pin: set({ spec: "draft", backend: "cpu", cores: "4-7" }), off: set({ spec: "off" }), mtp: meshScript(m9), known: draftFor(m) };
   });
   ok(S.known === null, "the 0.8B was never added to Chat (it is only in the folder)");
   const r0 = shellRun(S.auto);
@@ -51,7 +51,7 @@ function shellRun(script, env) {
   ok(!/1\.5B|2B|lora|mmproj|Llama/i.test(r1.last.replace(big, "").split(MD).join("~").replace(/--slot-save-path \S+/g, ""))   /* not the random temp folder's name (it once was draft-2Bj9bA) */, "the smallest same-family file wins; 1.5B, 2B, adapters, mmproj and other families are never the draft", r1.last.replace(MD, "~"));
   ok(/--spec-type draft-simple /.test(r1.last) && /--spec-draft-n-max 3 /.test(r1.last) && / -ngld 99 -td 4 /.test(r1.last) && /--spec-draft-p-min 0\.75/.test(r1.last), "GPU: the draft runs on the GPU too (-ngld 99), same threads (-td 4), drafts stop under 75% (--spec-draft-p-min 0.75), up to 3 tokens", r1.last.replace(MD, "~"));
   const r2 = shellRun(S.cpu);
-  ok(/ -ngld 0 -td 4 -tbd 6 -Cd 0xf0 -ctkd q8_0 -ctvd q8_0 /.test(r2.last), "CPU only: -ngld 0 and the main model's threads, cores and KV type for the draft", r2.last.replace(MD, "~"));
+  ok(/ -ngld 0 -td 4 -tbd 6 -ctkd q8_0 -ctvd q8_0 /.test(r2.last) && /taskset -c 4-7/.test(S.pin), "CPU only: -ngld 0 and the main model's threads and KV type for the draft; its cores are the whole server's (taskset)", r2.last.replace(MD, "~"));
   const r3 = shellRun(S.gpu, { REFUSE: "-ngld" });
   ok(r3.all.length === 2 && /-md /.test(r3.last) && !/-ngld|-td |--spec-draft-p-min/.test(r3.last) && /--spec-draft-n-max 3/.test(r3.last) && /NOTE this llama-server refused the draft model settings/.test(r3.out), "a refused draft setting drops the settings only; the draft model stays", r3.last.replace(MD, "~"));
   const r4 = shellRun(S.gpu, { REFUSE: "--spec-type" });

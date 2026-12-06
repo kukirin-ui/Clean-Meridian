@@ -1,8 +1,10 @@
 /* Meridian Chat 3.0.35: Tweaks › llama.cpp, one page for everything llama.cpp is: how a port's model runs (Run), the
    llama.cpp it runs with (Build), what the backends read at start (Drivers) and saved setups (Presets).
-   One port at a time, picked at the top (8080, 8081, 8082, the ports the owner added, and 8085, the search model).
-   Every page fits one screen: the options most runs need are on it, each with one sentence where there is room and only
-   its name where there is not; the rest open as a fast pick (a panel over the page, one group at a time).
+   One port at a time, picked at the top (8080, 8081, 8082, the ports the owner added, 8085 embedding, 8089 reranker).
+   Every page fits one screen: each option with one sentence where there is room and only its name where there is not.
+   3.0.37 Run has two tabs, Basics and Advanced, each one screen; the llama-server options are merged by what they do
+   (about 18 in all, chat.js ADV_KEYS), so there is no fast pick on Run. Build and Presets keep theirs (Windows 10 logic). */
+/* (the 3.0.35 notes go on:)
    Every change is saved the moment it is made and the row shows it (✓ saved); what needs a restart says so.
    The saving itself is the one each setting always had: a model's settings through chat.js (data-xmt, mSet), the build
    switches in X.build (TweaksPro), the backend switches in X.build.env (written to ~/.meridian/env by TweaksPro.envScript),
@@ -26,10 +28,8 @@
   /* a row: the glowing line at its start, the name, one sentence (or none), the control */
   /* the flag or variable behind a setting: only on "?", never in its name */
   var FLAG = { backend: "-ngl / -ot", ctx: "-c", ngl: "-ngl", cores: "taskset -c", threads: "-t", ctk: "-ctk -ctv", fa: "-fa", b: "-b", ub: "-ub", n: "-n", think: "-rea off · --reasoning-budget 0", extra: "added as typed",
-    mlock: "--mlock", mmap: "--no-mmap", moe: "--cpu-moe", ncmoe: "--n-cpu-moe", nkvo: "-nkvo", cram: "--cache-ram", creuse: "--cache-reuse", slots: "--slot-save-path", slotcap: "Meridian keeps the newest saved chats within this",
-    temp: "--temp", topk: "--top-k", topp: "--top-p", minp: "--min-p", rep: "--repeat-penalty", pres: "--presence-penalty", freq: "--frequency-penalty", seed: "-s", miro: "--mirostat", typ: "--typical", xtc: "--xtc-probability", dry: "--dry-multiplier",
-    tb: "-tb", cpumask: "-C", cpustrict: "--cpu-strict", prio: "--prio", poll: "--poll", thttp: "--threads-http", sme: "GGML_KLEIDIAI_SME", dev: "--device", nopoff: "--no-op-offload", ot: "-ot", kvu: "--kv-unified", swafull: "--swa-full",
-    ropes: "--rope-scaling", ropefb: "--rope-freq-base", ropefs: "--rope-freq-scale", spec: "--spec-type", dmax: "--spec-draft-n-max", ngn: "--spec-ngram-size", draft: "-md" };
+    load: "-lm (mmap, mlock, none)", moe: "--cpu-moe · --n-cpu-moe", cram: "--cache-ram", slots: "--slot-save-path", tb: "-tb", sme: "GGML_KLEIDIAI_SME", sched: "--prio · --poll · --cpu-strict",
+    samp: "--temp --top-k --top-p --min-p", ropes: "--rope-scaling yarn --rope-scale", spec: "--spec-type · --spec-draft-n-max" };
   function qBtn(k, name, i) {
     var key = String(k).replace(/^(b|env)\./, ""), H = typeof HELP !== "undefined" ? HELP : {};
     if (i != null && H[key]) return ' <button type="button" class="tw-q" data-xhelp="' + key + '|' + i + '" aria-label="What ' + e(name) + ' does">?</button>';
@@ -55,19 +55,25 @@
     ["cores", "Cores", "The CPU cores it may use, like 6-9; empty means all of them.", "text"],
     ["threads", "Threads", "Workers on those cores; more workers than cores only adds waiting.", "num"]
   ];
-  var SPEED = [["ctk", "Chat memory", "sel", [["f16", "f16"], ["q8_0", "q8_0 · half"], ["q4_0", "q4_0 · quarter"]]], ["fa", "Flash attention", "sel", [["auto", "Auto"], ["on", "On"], ["off", "Off"]]], ["b", "Prompt step", "num"], ["ub", "Micro step", "num"]];
-  /* every other llama-server option, one group at a time in the fast pick (chat.js ADV_KEYS checks each flag) */
-  var ADV = [
-    ["mem", "Memory", [["mlock", "Lock in RAM", "sel", [["", "Off"], ["on", "On"]]], ["mmap", "Map the file", "sel", [["", "On"], ["off", "Off · read fully"]]], ["moe", "MoE experts mapped", "sel", [["", "Auto"], ["off", "Off"]]], ["ncmoe", "MoE layers on CPU", "num", "none"],
-      ["nkvo", "Chat memory on CPU", "sel", [["", "Off"], ["on", "On"]]], ["cram", "Prompt cache, MiB", "num", "2048"], ["creuse", "Cache reuse, tokens", "num", "off"], ["slots", "Chats kept on disk", "sel", [["", "On"], ["off", "Off"]]], ["slotcap", "Disk for chats, MB", "num", "2048"]]],
-    ["samp", "Sampling", [["temp", "Temperature", "num", "model"], ["topk", "Top-k", "num", "model"], ["topp", "Top-p", "num", "model"], ["minp", "Min-p", "num", "model"], ["rep", "Repeat penalty", "num", "1.0"], ["pres", "Presence penalty", "num", "model"],
-      ["freq", "Frequency penalty", "num", "0"], ["seed", "Seed", "num", "random"], ["miro", "Mirostat", "sel", [["", "Off"], ["1", "1"], ["2", "2.0"]]], ["typ", "Typical-p", "num", "1.0"], ["xtc", "XTC chance", "num", "0"], ["dry", "DRY repetition", "num", "0"]]],
-    ["thr", "Threads", [["tb", "Prompt threads", "num", "as threads"], ["cpumask", "CPU mask", "text", "0xF0"], ["cpustrict", "One core per thread", "sel", [["", "Off"], ["on", "On"]]], ["prio", "Priority", "sel", [["", "Normal"], ["1", "Medium"], ["2", "High"], ["3", "Realtime"]]],
-      ["poll", "Idle polling", "num", "50"], ["thttp", "Server threads", "num", "auto"], ["sme", "SME2 threads", "sel", [["", "Auto"], ["off", "Off"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]]]]],
-    ["dev", "Devices", [["dev", "Devices", "text", "auto"], ["nopoff", "Ops stay on their device", "sel", [["", "Off"], ["on", "On"]]], ["ot", "Tensor placement", "text", "exps=CPU"], ["kvu", "One chat memory for all", "sel", [["", "Off"], ["on", "On"]]], ["swafull", "Full sliding window", "sel", [["", "Off"], ["on", "On"]]]]],
-    ["rope", "Longer context", [["ropes", "RoPE scaling", "sel", [["", "Model default"], ["none", "None"], ["linear", "Linear"], ["yarn", "YaRN"]]], ["ropefb", "Frequency base", "num", "model"], ["ropefs", "Frequency scale", "num", "model"]]],
-    ["spec", "Drafting", [["spec", "Method", "sel", [["", "Auto · MTP, n-gram"], ["mtp", "MTP only"], ["ngram", "N-gram only"], ["draft", "Draft model only"], ["off", "Off"]]], ["dmax", "Words drafted ahead", "num", "3"], ["ngn", "N-gram length", "num", "3"], ["draft", "Draft model file", "text", "auto"]]]
-  ];
+  var BASIC = [["ctk", "Chat memory", "sel", [["f16", "f16"], ["q8_0", "q8_0 · half"], ["q4_0", "q4_0 · quarter"]]], ["fa", "Flash attention", "sel", [["auto", "Auto"], ["on", "On"], ["off", "Off"]]]];
+  /* 3.0.37 Advanced: every other llama-server option, merged by what it does (chat.js ADV_KEYS); one screen, names only */
+  var SAMP = { precise: { temp: "0.3", topk: "20", topp: "0.8", minp: "0.05" }, creative: { temp: "1.0", topk: "64", topp: "0.95", minp: "0.02" } };
+  var SKEYS = ["temp", "topk", "topp", "minp"];
+  function sampOf(a) {
+    if (SKEYS.every(function (k) { return !a[k]; })) return "";
+    var hit = Object.keys(SAMP).find(function (n) { return SKEYS.every(function (k) { return String(a[k]) === SAMP[n][k]; }); });
+    return hit || "custom";
+  }
+  function loadOf(a) { var l = a.mlock === "on", r = a.mmap === "off"; return l && r ? "both" : l ? "lock" : r ? "read" : ""; }
+  function schedOf(a) {
+    var p = a.prio || "", q = a.poll || "", c = a.cpustrict || "";
+    return !p && !q && !c ? "" : p === "0" && q === "0" && !c ? "quiet" : p === "2" && q === "100" && c === "on" ? "fast" : "own";
+  }
+  function moeOpts(m) {
+    var L = Number(m.meta && m.meta.layers) || 0, o = [["", "Auto"], ["off", "Off"]];
+    if (L) [Math.round(L / 4), Math.round(L / 2), Math.round(L * 3 / 4)].filter(function (v, i, x) { return v > 0 && x.indexOf(v) === i; }).forEach(function (v) { o.push(["n:" + v, v + " of " + L + " on CPU"]); });
+    return o;
+  }
   function ctrlFor(i, k, type, v, ph, opts, wide) {
     var a = 'data-xmt="' + i + '|' + k + '"';
     if (type === "sel") return sel(a, v == null ? "" : v, opts);
@@ -76,39 +82,53 @@
   function runPage(p) {
     if (isSearch(p)) return searchPage();
     if (PW() && PW().isSem(p)) {
-      var rer = ports().find(function (x) { return x.port === p; }).role === "rerank", up = PW().state(p).k === "up";
-      return title(rer ? "Reranker" : "Embedding", rer ? "only reranker settings" : "only embedding settings") + PW().semRows(p)
+      var up = PW().state(p).k === "up";
+      return title("Reranker", "puts the found cards in order") + PW().semRows(p)
         + '<div class="tw-foot"><div class="tw-acts"><button type="button" class="tw-b pri" data-pwload="' + p + '">' + (up ? "Reload" : "Load") + '</button><button type="button" class="tw-b" data-pwstop="' + p + '">Stop</button>'
-        + '<button type="button" class="tw-b" data-pwpage="' + p + '|test">' + (rer ? "Score a known pair" : "Make one vector") + '</button></div></div>';
+        + '<button type="button" class="tw-b" data-pwpage="' + p + '|test">Score a known pair</button></div></div>';
     }
     var m = modelOf(p);
     if (!m) return '<div class="tw-empty"><b>No model on port ' + p + '</b><span>Put one on it in Ports: tap its number on a model.</span></div>';
-    var i = X.mesh.models.indexOf(m), tu = meshTuneFor(m), raw = m.tune || {};
-    var h = title("Essentials", m.name);
-    /* what llama-server really runs with: the context it gave, the prompt of the last answer */
-    if (m.nctx || m.lastPrompt || X.mesh.loaded === m.id) h += '<div class="tw-stat"><span id="xctxline">Context: ' + (m.nctx ? m.nctx + " tokens (read from llama-server; setting " + tu.ctx + ")" : "not read yet (setting " + tu.ctx + ")") + '</span> · <span id="xpromptline">Last answer: '
-      + (m.lastPrompt ? m.lastPrompt.tokens + " prompt tokens" + (m.lastPrompt.exact ? " (from llama-server)" : " (from the reply's token count)") : "no token count yet") + '</span></div>';
-    ESS.forEach(function (o) {
-      var ph = o[0] === "cores" ? "all" : String(tu[o[0]] == null ? "" : tu[o[0]]);
-      h += opt(o[0], o[1], o[2], o[3] === "sel" ? ctrlFor(i, o[0], "sel", tu[o[0]], "", o[4]) : ctrlFor(i, o[0], o[3], raw[o[0]], ph), o[0] + "|" + i);
-    });
-    h += title("Speed") + '<div class="tw-g2">' + SPEED.map(function (o) { return opt(o[0], o[1], "", o[2] === "sel" ? ctrlFor(i, o[0], "sel", tu[o[0]], "", o[3]) : ctrlFor(i, o[0], o[2], raw[o[0]], "default"), o[0] + "|" + i); }).join("") + '</div>';
-    h += title("Answers") + '<div class="tw-g2">' + opt("think", "Thinking", "", tg('data-xmthink="' + i + '"', !!tu.think)) + opt("n", "Reply limit", "", ctrlFor(i, "n", "num", raw.n, "none")) + '</div>'
-      + opt("extra", "Extra flags", "", ctrlFor(i, "extra", "text", raw.extra, "e.g. --temp 0.6", null, true), "extra|" + i);
-    h += '<div class="tw-foot">' + fpBtn("adv", "All llama-server options", ADV.reduce(function (n, g) { return n + g[2].length; }, 0) + " · 6 groups") + '<p class="tw-note">Saved at once. A running model takes them when it reloads' + (m.dirty || (typeof fixerStale === "function" && fixerStale(m)) ? ': this one runs with older settings.' : '.') + '</p></div>';
+    var i = X.mesh.models.indexOf(m), tu = meshTuneFor(m), raw = m.tune || {}, a = tu.adv || {}, adv = X.llamaRun === "adv";
+    var h = '<div class="tw-seg two tw-runseg"><button type="button" class="' + (adv ? "" : "on") + '" data-tlrun="basic">Basics</button><button type="button" class="' + (adv ? "on" : "") + '" data-tlrun="adv">Advanced</button></div>';
+    if (!adv) {
+      h += title("Essentials", m.name);
+      /* what llama-server really runs with: the context it gave, the prompt of the last answer */
+      if (m.nctx || m.lastPrompt || X.mesh.loaded === m.id) h += '<div class="tw-stat"><span id="xctxline">Context: ' + (m.nctx ? m.nctx + " tokens (read from llama-server; setting " + tu.ctx + ")" : "not read yet (setting " + tu.ctx + ")") + '</span> · <span id="xpromptline">Last answer: '
+        + (m.lastPrompt ? m.lastPrompt.tokens + " prompt tokens" + (m.lastPrompt.exact ? " (from llama-server)" : " (from the reply's token count)") : "no token count yet") + '</span></div>';
+      ESS.forEach(function (o) {
+        var ph = o[0] === "cores" ? "all" : String(tu[o[0]] == null ? "" : tu[o[0]]);
+        h += opt(o[0], o[1], o[2], o[3] === "sel" ? ctrlFor(i, o[0], "sel", tu[o[0]], "", o[4]) : ctrlFor(i, o[0], o[3], raw[o[0]], ph), o[0] + "|" + i);
+      });
+      h += title("Answers") + '<div class="tw-g2">' + BASIC.map(function (o) { return opt(o[0], o[1], "", ctrlFor(i, o[0], "sel", tu[o[0]], "", o[3]), o[0] + "|" + i); }).join("")
+        + opt("think", "Thinking", "", tg('data-xmthink="' + i + '"', !!tu.think)) + opt("n", "Reply limit", "", ctrlFor(i, "n", "num", raw.n, "none")) + '</div>';
+    } else {
+      h += '<div class="tw-adv">';
+      var sc = schedOf(a), sp = sampOf(a), mo = a.ncmoe ? "n:" + a.ncmoe : a.moe === "off" ? "off" : "", MO = moeOpts(m);
+      if (mo && !MO.some(function (x) { return x[0] === mo; })) MO.push([mo, a.ncmoe + " layers on the CPU"]);
+      h += title("Memory", m.name) + '<div class="tw-g2">'
+        + opt("load", "Keep in RAM", "", sel('data-tlload="' + i + '"', loadOf(a), [["", "Auto · map the file"], ["lock", "Lock in RAM"], ["read", "Read it fully"], ["both", "Read fully and lock"]]))
+        + opt("moe", "MoE experts", "", sel('data-tlmoe="' + i + '"', mo, MO))
+        + opt("cram", "Prompt cache, MiB", "", ctrlFor(i, "cram", "num", a.cram, m.meta && Number(m.meta.experts) > 1 ? "256" : "2048"))
+        + opt("slots", "Chats on disk, MB", "", inp('data-tlslots="' + i + '"', a.slots === "off" ? "0" : a.slotcap, "2048 · 0 off", false, "numeric")) + '</div>';
+      h += title("Speed") + '<div class="tw-g2">'
+        + opt("b", "Prompt step", "", ctrlFor(i, "b", "num", raw.b, "default")) + opt("ub", "Micro step", "", ctrlFor(i, "ub", "num", raw.ub, "default"))
+        + opt("tb", "Prompt threads", "", ctrlFor(i, "tb", "num", a.tb, "as threads"))
+        + opt("sme", "SME2 threads", "", ctrlFor(i, "sme", "sel", tu.sme === "auto" ? "" : tu.sme, "", [["", "Auto"], ["off", "Off"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]]))
+        + opt("sched", "Scheduling", "", sel('data-tlsched="' + i + '"', sc, [["", "Normal"], ["quiet", "Quiet · no busy wait"], ["fast", "Fast · high priority"]].concat(sc === "own" ? [["own", "Auto-tweak's · prio " + (a.prio || "-") + ", poll " + (a.poll || "-")]] : [])))
+        + opt("ropes", "Longer context", "", ctrlFor(i, "ropes", "sel", a.ropes || "", "", [["", "Off"], ["2", "2× (YaRN)"], ["4", "4× (YaRN)"]])) + '</div>';
+      h += title("Sampling") + opt("samp", "Profile", "", sel('data-tlsamp="' + i + '"', sp, [["", "Model card"], ["precise", "Precise"], ["creative", "Creative"]].concat(sp === "custom" ? [["custom", "Your own"]] : [])))
+        + '<div class="tw-g4">' + [["temp", "Temp"], ["topk", "Top-k"], ["topp", "Top-p"], ["minp", "Min-p"]].map(function (x) { return opt(x[0], x[1], "", ctrlFor(i, x[0], "num", a[x[0]], "card"), false); }).join("") + '</div>';
+      h += title("Drafting") + '<div class="tw-g2">' + opt("spec", "Method", "", ctrlFor(i, "spec", "sel", a.spec || "", "", [["", "Auto · MTP, n-gram"], ["mtp", "MTP only"], ["ngram", "N-gram only"], ["draft", "Draft model"], ["off", "Off"]]))
+        + opt("dmax", "Words ahead", "", ctrlFor(i, "dmax", "num", a.dmax, "3")) + '</div>'
+        + opt("extra", "Extra flags", "", ctrlFor(i, "extra", "text", raw.extra, "any llama-server flag", null, true), "extra|" + i);
+      if (m.specTest) h += '<p class="tw-note">' + e(m.specTest.err || (typeof specVerdict === "function" ? specVerdict(m.specTest) : "")) + '</p>';
+      if (m.mtp === 0 && /qwen[_-]?3\.?5/i.test(String(m.file || ""))) h += '<p class="tw-note">This file has no MTP head; a build made with llama.cpp b9180 or newer has one.</p>';
+      h += '</div>';
+    }
+    h += '<div class="tw-foot">' + (adv ? '<div class="tw-acts"><button type="button" class="tw-b" data-xmspec="' + i + '">Test drafting on and off</button></div>' : '')
+      + '<p class="tw-note">Saved at once. A running model takes them when it reloads' + (m.dirty || (typeof fixerStale === "function" && fixerStale(m)) ? ': this one runs with older settings.' : '.') + '</p></div>';
     return h;
-  }
-  function advPanel(p) {
-    var m = modelOf(p); if (!m) return "";
-    var i = X.mesh.models.indexOf(m), tu = meshTuneFor(m), a = Object.assign({}, tu.adv || {}, m.tune || {}), g = ADV.find(function (x) { return x[0] === L.g; }) || ADV[0];
-    var body = '<div class="tw-g2">' + g[2].map(function (o) {
-      var v = o[0] === "sme" ? (tu.sme === "auto" ? "" : tu.sme) : a[o[0]];
-      return opt(o[0], o[1], "", o[2] === "sel" ? ctrlFor(i, o[0], "sel", v == null ? "" : v, "", o[3]) : ctrlFor(i, o[0], o[2], v, o[3]), o[0] + "|" + i);
-    }).join("") + '</div>';
-    if (g[0] === "spec") body += '<div class="tw-acts"><button type="button" class="tw-b" data-xmspec="' + i + '">Test speed with and without</button></div>' + (m.specTest ? '<p class="tw-note">' + e(m.specTest.err || (typeof specVerdict === "function" ? specVerdict(m.specTest) : "")) + '</p>' : '')
-      + (m.mtp === 0 && /qwen[_-]?3\.?5/i.test(String(m.file || "")) ? '<p class="tw-note">This file has no MTP head. bartowski/Qwen_Qwen3.5-4B-GGUF (made with llama.cpp b9180 or newer) has one; same base model, so the adapters stay valid.</p>' : '');
-    if (g[0] === "samp") body += '<p class="tw-note">Empty: Qwen models take their model card\'s values, the others llama-server\'s.</p>';
-    return panel("All llama-server options", m.name + " · port " + p, ADV.map(function (x) { return [x[0], x[1]]; }), g[0], body);
   }
   /* the fast pick: a panel over the page with its groups on top, one group on screen */
   function panel(t, sub, groups, on, body) {
@@ -202,11 +222,11 @@
   /* ---------------------------------------------------------------- the page */
   function page() {
     var p = port(), m = isSearch(p) ? null : modelOf(p), sg = seg(), st = PW() ? PW().state(p) : { t: "" };
-    var head = '<div class="tw-ph"><div class="tw-who"><b>' + e(isSearch(p) ? "Search model" : m ? m.name : PW() && PW().isSem(p) ? "No file yet" : "No model") + '</b><span>port ' + p + ' · ' + e(st.t) + '</span></div>'
+    var head = '<div class="tw-ph"><div class="tw-who"><b>' + e(isSearch(p) ? "Qwen3-Embedding" : m ? m.name : PW() && PW().isSem(p) ? "No file yet" : "No model") + '</b><span>port ' + p + ' · ' + e(st.t) + '</span></div>'
       + '<div class="tw-pick" role="radiogroup" aria-label="Port">' + ports().map(function (x) { return '<button type="button" role="radio" aria-checked="' + (x.port === p) + '" class="' + (x.port === p ? "on" : "") + '" data-tlport="' + x.port + '">' + x.port + '</button>'; }).join("") + '</div></div>'
       + '<div class="tw-tabs">' + [["run", "Run"], ["build", "Build"], ["drivers", "Drivers"], ["presets", "Presets"]].map(function (x) { return '<button type="button" class="' + (x[0] === sg ? "on" : "") + '" data-tlseg="' + x[0] + '">' + x[1] + '</button>'; }).join("") + '</div>';
     var body = sg === "build" ? buildPage(p) : sg === "drivers" ? driversPage(p) : sg === "presets" ? presetsPage(p) : runPage(p);
-    var fp = L.fp === "adv" ? advPanel(p) : L.fp === "cmake" ? cmakePanel() : L.fp === "share" ? sharePanel() : "";
+    var fp = L.fp === "cmake" ? cmakePanel() : L.fp === "share" ? sharePanel() : "";
     return '<div class="tw-page tw-llama">' + head + '<div class="tw-body">' + body + '</div>' + fp + '</div>';
   }
   function repaint() { paint(); }
@@ -229,6 +249,14 @@
   on("click", "[data-tlfp]", function (t) { L.fp = t.getAttribute("data-tlfp"); L.g = ""; paint(); });
   on("click", "[data-tlfpg]", function (t) { L.g = t.getAttribute("data-tlfpg"); paint(); });
   on("click", "[data-tlfpx]", function () { L.fp = ""; paint(); });
+  /* 3.0.37 the merged options: one control writes the llama-server options it stands for */
+  function setTune(i, patch, k) { var m = X.mesh.models[Number(i)]; if (!m) return; m.tune = Object.assign({}, m.tune || {}, patch); if (X.mesh.loaded === m.id) m.dirty = true; saveX(); L.flash = { k: k, at: Date.now() }; paint(); }
+  on("click", "[data-tlrun]", function (t) { X.llamaRun = t.getAttribute("data-tlrun"); saveX(); paint(); });
+  on("change", "[data-tlload]", function (t) { var v = t.value; setTune(t.getAttribute("data-tlload"), { mlock: v === "lock" || v === "both" ? "on" : "", mmap: v === "read" || v === "both" ? "off" : "" }, "load"); });
+  on("change", "[data-tlmoe]", function (t) { var v = t.value; setTune(t.getAttribute("data-tlmoe"), { moe: v === "off" ? "off" : "", ncmoe: /^n:/.test(v) ? v.slice(2) : "" }, "moe"); });
+  on("change", "[data-tlslots]", function (t) { var v = String(t.value || "").trim(); if (v && !/^\d{1,5}$/.test(v)) { toast("Write the size in MB, or 0 for off"); return; } setTune(t.getAttribute("data-tlslots"), v === "0" ? { slots: "off", slotcap: "" } : { slots: "", slotcap: v }, "slots"); });
+  on("change", "[data-tlsched]", function (t) { var v = t.value; if (v === "own") return; setTune(t.getAttribute("data-tlsched"), v === "quiet" ? { prio: "0", poll: "0", cpustrict: "" } : v === "fast" ? { prio: "2", poll: "100", cpustrict: "on" } : { prio: "", poll: "", cpustrict: "" }, "sched"); });
+  on("change", "[data-tlsamp]", function (t) { var v = t.value; if (v === "custom") return; setTune(t.getAttribute("data-tlsamp"), SAMP[v] ? Object.assign({}, SAMP[v]) : { temp: "", topk: "", topp: "", minp: "" }, "samp"); });
   /* a model setting: chat.js saves it (data-xmt, data-xmthink); the row says so */
   on("change", "[data-xmt],[data-xmthink]", function (t) { var o = t.closest(".tw-opt"); if (o) setTimeout(function () { flash(o.getAttribute("data-twk")); }, 0); });
   on("change", "[data-twb]", function (t) { var b = TP().cfg(), k = t.getAttribute("data-twb"); b[k] = t.hasAttribute("data-inv") ? !t.checked : t.checked; saveX(); L.flash = { k: "b." + k, at: Date.now() }; paint(); });
@@ -260,5 +288,5 @@
   on("click", "[data-twcopy]", function () { var t = D.getElementById("twjson"); try { navigator.clipboard.writeText(t.value); } catch (x) { } toast("Copied"); });
   on("click", "[data-twimport]", function () { var T = TP(), o = null; try { o = JSON.parse(D.getElementById("twjson").value); } catch (x) { o = null; } var pr = T.clean(o); if (!pr) { toast("That is not a preset"); return; } T.saved().push(pr); saveX(); L.presMsg = "Imported \"" + pr.name + "\". Load it to use it."; L.fp = ""; paint(); });
 
-  W.MeridianLlama = { page: page, wire: wire, port: port, ESS: ESS, ADV: ADV, open: function (p, s) { if (p) X.llamaPort = Number(p); if (s) X.llamaSeg = s; L.fp = ""; }, fastPick: function (id, g) { L.fp = id || ""; L.g = g || ""; } };
+  W.MeridianLlama = { page: page, wire: wire, port: port, ESS: ESS, BASIC: BASIC, SAMP: SAMP, open: function (p, s) { if (p) X.llamaPort = Number(p); if (s) X.llamaSeg = s; L.fp = ""; }, fastPick: function (id, g) { L.fp = id || ""; L.g = g || ""; } };
 })(window);

@@ -67,10 +67,12 @@
   function ready(m) {
     if (!m) return Promise.resolve({ ok: false, why: "Add a local model first." });
     if (!W.MeridianWork || !W.MeridianBus) return Promise.resolve({ ok: false, why: "The tests need Meridian Core (they run through its work service)." });
-    var gx = gX(); if (gx.mesh && gx.mesh.loaded === m.id) return Promise.resolve({ ok: true });
+    /* 3.0.37 the Framework: the Lab runs alone, so the other on-demand ports stop first (Core starts them again when a job needs them) */
+    var alone = typeof W.fwAlone === "function" ? W.fwAlone() : Promise.resolve();
+    var gx = gX(); if (gx.mesh && gx.mesh.loaded === m.id) return alone.then(function () { return { ok: true }; });
     if (typeof W.meshLoad !== "function") return Promise.resolve({ ok: false, why: "Load the model in Tweaks first." });
     run.note = "Loading " + m.name + "…"; repaint();
-    return W.meshLoad(m).then(function (r) { return r && r.ok ? { ok: true } : { ok: false, why: String((r && r.msg) || "The model did not start.").split("\n")[0] }; });
+    return alone.then(function () { return W.meshLoad(m); }).then(function (r) { return r && r.ok ? { ok: true } : { ok: false, why: String((r && r.msg) || "The model did not start.").split("\n")[0] }; });
   }
   var seq = 0;
   /* one request; onPart(text, ms) while it streams; resolves {ok, text, code, ms} */

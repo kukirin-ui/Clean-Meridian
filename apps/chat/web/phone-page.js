@@ -6,7 +6,7 @@
    - CPU clusters as the kernel lists them (one per cpufreq policy): ticked clusters are where llama-server runs
      (Termux starts it with taskset);
    - memory, the model that answers, every llama.cpp setting of that model, and Fit check as a sub-page;
-   - Pipeline (2.6.13): the fix ladder for Parallel's Diagnose: fixer (8080), helper (8081), judge (8082) (chat.js);
+   - Framework (3.0.37): how each port is kept (always, on demand, by hand) and the processes that use them (chat.js);
    - Speed test of the model in focus and of every ladder model, with the last result next to it.
    It uses Chat's own state and helpers (chat.js); it adds no second store. */
 (function () {
@@ -308,7 +308,7 @@
       'sleep 2; A=$(grep MemAvailable /proc/meminfo | awk \'{print $2}\'); echo "FOCUS $N $B $A"'
     ].join("\n");
   }
-  /* -> Promise<{ ok, msg }>; also run before Load all when "Focus before loading" is on */
+  /* -> Promise<{ ok, msg }>; also run before any model loads when "Quiet the phone" is on (chat.js quietFirst) */
   function focusRun() {
     return new Promise(function (resolve) {
       if (!hasCore()) { resolve({ ok: false, msg: "Focus needs Meridian Core running (open Core, start the helper)." }); return; }
@@ -324,7 +324,6 @@
   }
   window.PhoneFocus = { run: focusRun, auto: function () { return !!focusOpt().auto; } };
 
-  /* ---------- Pipeline: the fix ladder (chat.js runs the servers, Parallel's Diagnose asks them) ---------- */
   /* 3.0.32 one drawer of settings: its title, what is set inside it, open or closed as the owner left it */
 
   /* every model: in the mesh or not, what it answers, speed test, move, copy, remove; adding and downloading (chat.js) */
@@ -334,12 +333,12 @@
        Ports       the ports as tiles (each opens its window) and the models on the phone
        llama.cpp   everything llama.cpp is, for one port at a time: Run, Build, Drivers, Presets (tweaks-llama.js)
        Auto-tweak  real tests that find the fastest setup
-       Pipeline    the fix ladder 8080 → 8081 → 8082, and the MoE master
+       Framework   how each port is kept, started and put to sleep, the processes that use them (3.0.37), and the MoE master
        Guard       heat limits, resuming, and quieting the phone before a model loads
      The CPU, Memory and Phone sections are gone: a port's RAM, swap and cores are in its window (State), its cores are a
      setting of its own (llama.cpp › Run), and the temperatures stay at the top of every place. The old section names still
      lead to the place that now has them. */
-  var SECS = [["models", "Ports"], ["llama", "llama.cpp"], ["auto", "Auto-tweak"], ["pipe", "Pipeline"], ["guard", "Guard"]];
+  var SECS = [["models", "Ports"], ["llama", "llama.cpp"], ["auto", "Auto-tweak"], ["pipe", "Framework"], ["guard", "Guard"]];
   var OLD = { ports: ["models"], cpu: ["models"], mem: ["models"], phone: ["models"], run: ["llama", "run"], build: ["llama", "build"], drivers: ["llama", "drivers"], presets: ["llama", "presets"],
     search: ["llama", "run", 8085], heat: ["guard"], focus: ["guard"] };
   function sec() {
@@ -407,25 +406,34 @@
       + (pg.focusMsg ? '<p class="tw-note">' + esc(pg.focusMsg) + '</p>' : '');
   }
 
-  /* ---------- Pipeline: the fix ladder and the MoE master ---------- */
-  function pipePage(r) {
-    var sg = X.pipeSeg === "moe" ? "moe" : "ladder";
-    var h = '<div class="tw-tabs">' + [["ladder", "Ladder"], ["moe", "MoE master"]].map(function (x) { return '<button type="button" class="' + (x[0] === sg ? "on" : "") + '" data-pgpipe="' + x[0] + '">' + x[1] + '</button>'; }).join("") + '</div>';
-    if (sg === "moe") return h + (window.MeridianMoE ? '<div class="tw-legacy">' + MeridianMoE.card() + '</div>' : '<p class="tw-note">The MoE engine is not loaded.</p>');
-    var p = pipeState(), f = fixerModel();
-    h += '<pre class="tw-math">y₁ = M₁(x, e)            V(y₁)=1 ✓\ny₂ = M₂(x, e, y₁, D₁)     V(y₂)=1 ✓\ny₃ = M₃(x, e, y₁, y₂, D)  V(y₃)=1 ✓ · else ✗</pre>'
-      + '<p class="tw-note">Each step runs only when the one before failed the Sandbox; D is the debugger\'s view of that failure.</p>';
-    h += tt("The three");
-    [[1, MAIN_PORT, f], [2, ROLES.helper.port, roleModel("helper")], [3, ROLES.judge.port, roleModel("judge")]].forEach(function (x) {
-      var m = x[2], b = m ? benchLast(m) : null, up = slotUp(x[0], m);
-      h += row(x[1] + " · " + (m ? m.name : "empty"), !m ? (x[0] === 1 ? "Put a model on " + x[1] + " in Ports." : "Skipped: " + (x[0] === 2 ? "8080 looks again with D." : "the ladder stops after two.")) : (up ? "running" : m.missing ? "file not found" : "starts with Load all, or when Parallel needs it") + (b ? " · " + benchFmt(b.tg) + " t/s measured" : ""),
-        '<span class="tw-dot' + (up ? " up" : "") + '"></span>');
+  /* ---------- 3.0.37 Framework: which port is kept, started or put to sleep, and which processes use them ----------
+     docs/ports.json models (keep, idle, processes) gives the defaults; the owner's choice goes to Core in prm.engine. */
+  var KEEP = [["always", "Always"], ["demand", "On demand"], ["manual", "By hand"]];
+  function portName(p) { var x = window.MeridianPorts ? MeridianPorts.syncExtra().find(function (y) { return y.port === p; }) : null; return x ? x.t : String(p); }
+  function jobPorts(t, j) { var x = t && t.jobs[j]; return x ? x.ports.join("/") : j; }
+  function fwPage() {
+    var t = fwTable(), h = tt("Ports", "Always · On demand (minutes, 0 = never) · By hand");
+    fwPorts().forEach(function (p) {
+      var f = fwOf(p), m = window.MeridianPortWin ? MeridianPortWin.modelOf(p) : null, st = window.MeridianPortWin ? MeridianPortWin.state(p) : { k: "" };
+      var ctl = '<select class="tw-sel" data-fwkeep="' + p + '">' + KEEP.map(function (k) { return '<option value="' + k[0] + '"' + (k[0] === f.keep ? " selected" : "") + '>' + k[1] + '</option>'; }).join("") + '</select>'
+        + '<input class="tw-in fw-idle" data-fwidle="' + p + '" inputmode="numeric" value="' + (f.keep === "demand" ? f.idle : "") + '" placeholder="' + (f.keep === "demand" ? "never" : "-") + '"' + (f.keep === "demand" ? "" : " disabled") + ' aria-label="Minutes before it sleeps">';
+      var say = f.keep === "always" ? "never sleeps" : f.keep === "manual" ? "only you start it" : (p === 8089 ? "8086 wakes it" : "Core starts it") + (f.idle ? ", sleeps after " + f.idle + " min" : ", never sleeps");
+      h += row(p + " · " + portName(p), (m ? m.name : p === 8089 ? "its reranker file" : "no model") + (st.k === "up" ? " · running" : "") + " · " + say, ctl, "fw" + p);
     });
-    if (p.note) h += '<p class="tw-note">' + esc(p.note) + '</p>';
-    h += '<div class="tw-acts">' + (anyStale() ? '<button type="button" class="tw-b pri" id="pprestart">Restart with the new settings</button>' : '')
-      + '<button type="button" class="tw-b' + (anyStale() ? "" : " pri") + '" id="ppload"' + (f ? "" : " disabled") + '>Load all now</button>'
-      + '<button type="button" class="tw-b" id="ppbench"' + (f && !benchBusy ? "" : " disabled") + '>' + (benchBusy ? "Testing…" : "Test all") + '</button></div>';
+    h += row("8085 · Embedding", "Always: Core keeps search by meaning up and starts it again.", '<span class="tw-dot up"></span>');
+    h += tt("Processes", "chains of ports and tools");
+    Object.keys((t && t.processes) || {}).forEach(function (n) {
+      var pr = t.processes[n], chain = pr.steps.map(function (st) { return st.job ? st.name + " " + jobPorts(t, st.job) : st.name; }).join(" → ");
+      h += row(n.charAt(0).toUpperCase() + n.slice(1) + (pr.exclusive ? " · alone" : ""), chain, "");
+    });
     return h;
+  }
+  /* ---------- the Framework and the MoE master ---------- */
+  function pipePage(r) {
+    var sg = X.pipeSeg === "moe" ? "moe" : "fw";
+    var h = '<div class="tw-tabs">' + [["fw", "Framework"], ["moe", "MoE master"]].map(function (x) { return '<button type="button" class="' + (x[0] === sg ? "on" : "") + '" data-pgpipe="' + x[0] + '">' + x[1] + '</button>'; }).join("") + '</div>';
+    if (sg === "moe") return h + (window.MeridianMoE ? '<div class="tw-legacy">' + MeridianMoE.card() + '</div>' : '<p class="tw-note">The MoE engine is not loaded.</p>');
+    return h + fwPage();
   }
   function autoPage() {
     var m = llamaModel(), i = m ? X.mesh.models.indexOf(m) : -1, sw = m && m.sweep;
@@ -530,11 +538,9 @@
         if (window.mfConfirm) window.mfConfirm("Remove " + m.name + " from the list? The file stays on the phone.", { ok: "Remove", danger: true }).then(function (ok) { if (ok) go(); }); else go();
       };
     });
-    var ppl = document.getElementById("ppload"); if (ppl) ppl.onclick = function () { ppl.disabled = true; pipeLoad(); };
-    /* restart what runs with old settings, one after the other */
-    var ppr = document.getElementById("pprestart");
-    if (ppr) ppr.onclick = function () { ppr.disabled = true; ppr.textContent = "Restarting…"; pipeLoad(true); };
-    var ppb = document.getElementById("ppbench"); if (ppb) ppb.onclick = function () { ppb.disabled = true; ppb.textContent = "Testing…"; pipeBench(); };
+    /* 3.0.37 Framework: how each port is kept, and its minutes before it sleeps */
+    q("[data-fwkeep]").forEach(function (el) { el.onchange = function () { fwSet(el.getAttribute("data-fwkeep"), "keep", el.value); paint(); }; });
+    q("[data-fwidle]").forEach(function (el) { el.onchange = function () { var v = String(el.value || "").trim() || "0"; if (!/^\d{1,3}$/.test(v)) { toast("Minutes, 0 to 720"); return; } fwSet(el.getAttribute("data-fwidle"), "idle", v); paint(); }; });
     var ref = document.getElementById("pgref"); if (ref) ref.onclick = function () { pg.core = null; readCore(function () { paint(); }); };
     var r1 = document.getElementById("pgrestart1");
     if (r1) r1.onclick = function () { var m = focus(); if (!m || !termuxFree()) { toast("Termux is busy. Try again when it is free."); return; } r1.disabled = true; r1.textContent = "Restarting…"; X.mesh.loaded = ""; meshLoad(m).then(function (r) { if (!r.ok) toast(String(r.msg || "").split("\n")[0]); paint(); }); };

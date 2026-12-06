@@ -33,9 +33,9 @@ const bashOk = (s) => { try { execFileSync("bash", ["-n"], { input: s }); return
     c80: (document.querySelector('.pw-card[data-pwopen="8080"]') || {}).textContent || "", c81: (document.querySelector('.pw-card[data-pwopen="8081"]') || {}).textContent || "",
     nums: [...document.querySelectorAll("[data-pwput]")].filter((x) => x.classList.contains("on")).map((x) => x.getAttribute("data-pwput").split("|")[0] + ":" + x.getAttribute("data-pwput").split("|")[1])
   }));
-  ok(A.cards.join() === "8080,8081,8082,8085,8089,8090", "1 one card per port, the reranker and embedding ports too", A.cards.join());
-  ok(A.on === "Ports" && A.tabs.join() === "Ports,llama.cpp,Auto-tweak,Pipeline,Guard", "1 Tweaks opens on Ports, one of five places (3.0.35)", A.tabs.join(" "));
-  ok(A.loads === 6 && A.stops === 5, "1 every card has Load (the search model: its own page), Stop on the model ports", A.loads + " " + A.stops);
+  ok(A.cards.join() === "8080,8081,8082,8085,8089", "1 one card per port, the embedding and reranker ports too", A.cards.join());
+  ok(A.on === "Ports" && A.tabs.join() === "Ports,llama.cpp,Auto-tweak,Framework,Guard", "1 Tweaks opens on Ports, one of five places (3.0.37: Pipeline is the Framework)", A.tabs.join(" "));
+  ok(A.loads === 5 && A.stops === 4, "1 every card has Load (the search model: its own page), Stop on the model ports", A.loads + " " + A.stops);
   ok(/Qwen3\.5-4B/.test(A.c80) && /running/.test(A.c80) && /Qwen3\.5-2B/.test(A.c81), "1 each card shows its model and state", A.c80.slice(0, 80));
   ok(A.nums.sort().join() === "8080:a1,8081:a2", "1 a model row shows which port it is on", A.nums.join());
   await shot(p, "1-ports");
@@ -88,7 +88,7 @@ const bashOk = (s) => { try { execFileSync("bash", ["-n"], { input: s }); return
   await shot(p, "4-newport");
   await p.click('[data-pwns="role|reranker"]'); await p.click('[data-pwns="preset|cpu"]'); await p.fill("#pwnname", "Rerank"); await p.click("[data-pwnsok]"); await p.waitForTimeout(300);
   const E = await p.evaluate(() => ({ cards: [...document.querySelectorAll(".pw-card")].map((c) => c.getAttribute("data-pwopen")).join(), extra: JSON.stringify(X.extraPorts), prof: MeridianPorts.profile(8083), win: !!document.querySelector('.pw-win[data-pw="8083"]'), page: (MeridianPortWin.wins().find((w) => w.port === 8083) || {}).page }));
-  ok(E.cards === "8080,8081,8082,8083,8085,8089,8090" && /"role":"reranker"/.test(E.extra) && E.prof === "cpu", "4 port 8083 is there with its role and build", E.cards + " " + E.extra);
+  ok(E.cards === "8080,8081,8082,8083,8085,8089" && /"role":"reranker"/.test(E.extra) && E.prof === "cpu", "4 port 8083 is there with its role and build", E.cards + " " + E.extra);
   ok(E.win && E.page === "model", "4 its window opens on Model");
   await p.click('[data-pwhere="8083|a3"]').catch(() => {}); await p.waitForTimeout(300);
   const F = await p.evaluate(() => {
@@ -98,7 +98,7 @@ const bashOk = (s) => { try { execFileSync("bash", ["-n"], { input: s }); return
   });
   ok(F.model === "a3", "4 a model loads on the new port");
   ok(/--port 8083 /.test(F.s83) && /ports\/8083\/server\.log/.test(F.s83) && /--reranking --pooling rank/.test(F.s83) && /ports\/8083/.test(F.s83) && !/pkill -x llama-server/.test(F.s83), "4 its start: its port, its log, its pod, --reranking, stops only itself");
-  ok(!/pkill -x llama-server;/.test(F.s80) && /"--port 8081 "\*\|\*"--port 8082 "\*\|\*"--port 8083 "\*\|\*"--port 8085 "\*\|\*"--port 8089 "\*\|\*"--port 8090 "\*\) ;;/.test(F.s80), "4 loading on 8080 keeps 8081, 8082, 8083 and the search model running");
+  ok(!/pkill -x llama-server;/.test(F.s80) && /"--port 8081 "\*\|\*"--port 8082 "\*\|\*"--port 8083 "\*\|\*"--port 8085 "\*\|\*"--port 8089 "\*\) ;;/.test(F.s80), "4 loading on 8080 keeps 8081, 8082, 8083 and the search model running");
   ok(bashOk(F.s83) && bashOk(F.s80) && bashOk(F.status) && /--port 8083 /.test(F.status), "4 the scripts are valid shell, and the status read covers 8083");
   /* the kill on 8080 for real: two stand-in servers, only the one on 8080 and a stray one go */
   const H = fs.mkdtempSync(path.join(os.tmpdir(), "pw-")), SB = path.join(H, "bin"); fs.mkdirSync(SB);
@@ -128,18 +128,21 @@ const bashOk = (s) => { try { execFileSync("bash", ["-n"], { input: s }); return
   const term = await p.evaluate(() => document.querySelector('.pw-win[data-pw="8080"] [data-pwterm]').textContent);
   ok(/server is listening on http:\/\/127\.0\.0\.1:8080/.test(term) && /9\.57 t\/s/.test(term), "5 for real: the window shows the port's log as Termux has it", term.split("\n")[1]);
   await shot(p, "5-terminal");
-  /* 6. the semantic pair (3.0.36): 8089 reranker and 8090 embedding, each with only its own settings and its own test */
+  /* 6. search by meaning (3.0.37): 8085 embedding (Core starts it) and 8089 reranker, a closed port 8086 wakes */
   const SM = await p.evaluate(() => {
-    const I = MeridianPortWin, c9 = I.semCfg(8089), c0 = I.semCfg(8090);
-    c9.file = "/sdcard/Download/Qwen3-Reranker-0.6B-Q8_0.gguf"; c0.file = "/sdcard/Download/Qwen3-Embedding-0.6B-Q8_0.gguf"; c0.cores = "0-5"; saveX();
+    const I = MeridianPortWin, c9 = I.semCfg(8089);
+    c9.file = "/sdcard/Download/Qwen3-Reranker-0.6B-Q8_0.gguf"; saveX();
     I.open(8089, "model"); const rows = document.querySelector('.pw-win[data-pw="8089"]').textContent;
-    return { s9: I.semScript(8089), s0: I.semScript(8090), rows, nums: !!document.querySelector('[data-pwput^="8089|"],[data-pwput^="8090|"]'), chat: meshModels().some((m) => /rerank|embed/i.test(m.file)),
-      good: I.rerankVerdict("SCORE 0 0.9731\nSCORE 1 0.0012"), flat: I.rerankVerdict("SCORE 0 0.0000021\nSCORE 1 0.0000010"), bad: I.rerankVerdict("SCORE 0 0.1\nSCORE 1 0.8"), emb: I.embedVerdict("DIMS 1024"), rs: I.rerankScript("http://127.0.0.1:8089"), es: I.embedScript("http://127.0.0.1:8090") };
+    const s9 = I.semScript(8089); MeridianPorts.setProfile(8089, "package"); const s9p = I.semScript(8089); MeridianPorts.setProfile(8089, "cpu");
+    I.open(8085, "test"); const t85 = document.querySelector('.pw-win[data-pw="8085"]').textContent;
+    return { s9, s9p, rows, t85, nums: !!document.querySelector('[data-pwput^="8089|"],[data-pwput^="8085|"]'), chat: meshModels().some((m) => /rerank|embed/i.test(m.file)),
+      good: I.rerankVerdict("SCORE 0 0.9731\nSCORE 1 0.0012"), flat: I.rerankVerdict("SCORE 0 0.0000021\nSCORE 1 0.0000010"), bad: I.rerankVerdict("SCORE 0 0.1\nSCORE 1 0.8"), emb: I.embedVerdict("DIMS 1024"), rs: I.rerankScript("http://127.0.0.1:8089"), es: I.embedScript("http://127.0.0.1:8085") };
   });
-  ok(/--reranking/.test(SM.s9) && !/--jinja|-rea|--lora|--embedding/.test(SM.s9) && /--port 8089 /.test(SM.s9) && /ports\/8089\/server\.log/.test(SM.s9), "8089 starts with --reranking only, no chat template, thinking or adapters");
-  ok(/--embedding --pooling last/.test(SM.s0) && /taskset -c 0-5/.test(SM.s0) && /ports\/8090/.test(SM.s0) && !/--reranking/.test(SM.s0), "8090 starts with --embedding --pooling last on its own cores and pod");
-  ok([SM.s9, SM.s0, SM.rs, SM.es].every(bashOk), "their scripts are valid shell");
-  ok(/Model file/.test(SM.rows) && /Micro batch/.test(SM.rows) && !/Thinking|Reply limit|Flash attention/.test(SM.rows), "8089's window has only reranker settings", SM.rows.slice(0, 120));
+  ok(/--reranking/.test(SM.s9) && !/--jinja|-rea|--lora|--embedding/.test(SM.s9) && /--port 8089 /.test(SM.s9) && /ports\/8089\/server\.log/.test(SM.s9) && /taskset -c 0-5/.test(SM.s9), "8089 starts with --reranking only, on the small cores, its own pod and log");
+  ok(/NOBUILD/.test(SM.s9) && /S=\$HOME\/\.meridian\/ports\/8089\/bin\/llama-server/.test(SM.s9) && !/NOBUILD/.test(SM.s9p) && /S=\$PREFIX\/bin\/llama-server/.test(SM.s9p), "a closed port: its own build, or Termux's package only when that is its preset");
+  ok([SM.s9, SM.s9p, SM.rs, SM.es].every(bashOk), "the scripts are valid shell");
+  ok(/Model file/.test(SM.rows) && /Sleeps after/.test(SM.rows) && !/Thinking|Reply limit|Flash attention|Pooling/.test(SM.rows), "8089's window has only reranker settings, and when it sleeps", SM.rows.slice(0, 120));
+  ok(/Make one vector/.test(SM.t85), "8085's window tests the embedding");
   ok(!SM.nums && !SM.chat, "they take no chat model, and their files are no chat model");
   ok(/^Right/.test(SM.good) && /near 0/.test(SM.flat) && /^Wrong order/.test(SM.bad) && /1024 numbers/.test(SM.emb), "the known pair and the vector are judged from the server's answer", SM.good);
   fs.writeFileSync(path.join(SB, "curl"), "#!/bin/sh\ncase \"$*\" in *rerank*) echo '{\"model\":\"x\",\"object\":\"list\",\"results\":[{\"index\":0,\"relevance_score\":0.9731},{\"index\":1,\"relevance_score\":0.0012}]}';; *) echo '{\"data\":[{\"embedding\":[0.1,-0.2,0.3,0.4],\"index\":0}]}';; esac\n"); fs.chmodSync(path.join(SB, "curl"), 0o755);

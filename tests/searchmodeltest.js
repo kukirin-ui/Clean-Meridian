@@ -20,14 +20,14 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undef
     const card = !!document.getElementById("smcard"), on = document.querySelector('[data-smon="1"]').classList.contains("on");
     document.querySelector('[data-smon="0"]').click(); await new Promise((r) => setTimeout(r, 300));
     const mine = () => sent.filter((x) => /search\.conf/.test(x)).pop() || "";
-    const offSc = mine(), offMsg = MeridianSearchModel.state().msg, warn = !!document.querySelector(".sm-warn");
+    const offSc = mine(), offMsg = MeridianSearchModel.state().msg, warn = !!document.querySelector("#smcard .tw-note.bad");
     document.querySelector('[data-smon="1"]').click(); await new Promise((r) => setTimeout(r, 300));
     const onSc = mine(), onMsg = MeridianSearchModel.state().msg;
     return { conf, card, on, offSc: offSc.slice(0, 400), offMsg, warn, onStops: /pgrep -f "llama-server \.\*--port 8085"/.test(onSc), offStops: /pgrep -f "llama-server/.test(offSc), onMsg, runs: /bash "\$HOME\/\.meridian\/search-up\.sh"/.test(onSc) };
   });
   ok(/^off=0\nthreads=3\ncores=0-5\nctx=4096\nbatch=2048\nubatch=512\nngl=0\n$/.test(R.conf), "the settings file holds only checked values (a bad cores list falls back to 0-5)", JSON.stringify(R.conf));
   ok(R.card && R.on, "Tweaks › Search model shows the card, On by default");
-  ok(/Off\./.test(R.offMsg) && R.warn && !R.offStops, "Off: the starter stops it and says so; the card warns it is not recommended", R.offMsg);
+  ok(/Off\./.test(R.offMsg) && R.warn && !R.offStops, "Off: the starter stops it and says so; the card says search goes by words only", R.offMsg);
   ok(R.onStops && R.runs && /Running with your settings: 3 threads on cores 0-5/.test(R.onMsg), "On: the old server stops, the starter runs with the settings", R.onMsg);
   /* Auto-tweak: clusters from core 0 up, the GPU, then ubatch on the best; nothing applied until Use this */
   const T = await p.evaluate(async () => {

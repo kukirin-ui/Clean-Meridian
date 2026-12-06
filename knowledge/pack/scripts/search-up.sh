@@ -9,7 +9,7 @@
 # Lines for Core: "STEP text", "WAIT seconds", then "READY ..." (exit 0) or "FAILED reason" / "KILLED reason" (exit 1).
 # 3.0.32 the owner's settings for this model (Chat › Tweaks › Search model) are in ~/.meridian/search.conf, KEY=value lines
 # read with sed (never run): off=1 stops both servers and answers "OFF" (exit 0); threads, cores (taskset list, default
-# 0-5, the small cores, so a chat model keeps the big ones), ctx, batch, ubatch, ngl, bin (package or build).
+# 0-5, the small cores, so a chat model keeps the big ones), ctx, batch, ubatch, ngl. Which llama.cpp: the port's build (below).
 set -u
 M="$HOME/.meridian"; BIN="$M/bin"; L="$M/logs"; mkdir -p "$L"
 EP=8085; SP=8086
@@ -47,11 +47,16 @@ SCORES=$(cv cores); case "$SCORES" in ''|*[!0-9,-]*) SCORES="0-5";; esac
 TS=(); command -v taskset >/dev/null 2>&1 && TS=(taskset -c "$SCORES")
 
 echo "STEP 1/4 checking what search needs"
-SERVER="$(command -v llama-server || true)"; [ -n "$SERVER" ] || SERVER="$BIN/llama-server"
-if [ "$(cv bin)" = build ] && [ -x "$BIN/llama-server" ]; then SERVER="$BIN/llama-server"; export LD_LIBRARY_PATH="$BIN${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"; fi
-# 3.0.33 the search model's own pod (Chat › Tweaks › Ports › 8085): its ensure.sh brings in the pod's preset build (built once in
-# the background when it is not there yet); its own llama.cpp and driver win when it has them
-PD="$M/ports/$EP"; [ -f "$PD/ensure.sh" ] && sh "$PD/ensure.sh"; [ -x "$PD/bin/llama-server" ] && { SERVER="$PD/bin/llama-server"; echo "OK llama.cpp: the search model's own build (port $EP)"; }; [ -f "$PD/env" ] && . "$PD/env"
+# 3.0.37 a closed port: 8085 runs only what its own build preset says (Chat › Tweaks › llama.cpp › 8085 › Build). Its ensure.sh
+# brings the preset's build in (built once in the background when it is not there yet); until it is ready search waits
+# (Chat and Core search by words meanwhile). Before Chat has set the port up (no ensure.sh yet) the Termux package runs it.
+PD="$M/ports/$EP"; ENS=""; [ -f "$PD/ensure.sh" ] && ENS="$(sh "$PD/ensure.sh" 2>&1 | tail -n 1)"
+if [ -z "$ENS" ]; then SERVER="$(command -v llama-server || true)"; echo "OK llama.cpp: the Termux package until Chat sets up port $EP's own build"
+else case "$ENS" in
+  *"Termux package"*) SERVER="$(command -v llama-server || true)"; echo "OK llama.cpp: the Termux package, port $EP's choice";;
+  *) SERVER="$PD/bin/llama-server"; [ -x "$SERVER" ] || fail "NOBUILD port $EP runs only its own build and it is not ready yet (${ENS#* })"; echo "OK llama.cpp: port $EP's own build";;
+esac; fi
+[ -f "$PD/env" ] && . "$PD/env"
 [ -x "$SERVER" ] || fail "llama-server not found: its tools are not installed in Termux"
 [ -f "$MODEL" ] || fail "embedding model missing: $MODEL"
 [ -f "$BIN/vector-search-server.py" ] || fail "search is not installed (Meridian setup puts it there)"

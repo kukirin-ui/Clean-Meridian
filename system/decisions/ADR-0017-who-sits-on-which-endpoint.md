@@ -36,3 +36,13 @@ Keep ADR-0015; adopt the owner's roster.
 ## Revisit when
 
 A model is chosen for 8090, or the small 8082 model moves to seat 2.
+
+## Amendment (Chat 3.0.37)
+
+8090 is dropped: it would duplicate 8085. Search by meaning is one system:
+- 8085: the embedding (Qwen3-Embedding), started by Core with the search; it makes the vectors.
+- 8086: the vector search; it ranks cards by cosine, then asks 8089 to order the best 30.
+- 8089: the reranker, woken by 8086 on the first search (`~/.meridian/ports/8089/start.sh`, written by Chat) and stopped after
+  its idle minutes (`~/.meridian/ports/8089/idle`, 0 = never). Without it, search falls back to a stricter cosine cut.
+Both 8085 and 8089 are closed ports: they run only their own pod's build (or the Termux package when that is the port's
+preset) and their own settings; with no build ready they start nothing and say NOBUILD.

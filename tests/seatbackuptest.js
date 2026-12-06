@@ -52,7 +52,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undef
     const here = [...document.querySelectorAll(".pw-card.pt-here")].map((x) => x.getAttribute("data-ptport")).join();
     return [a, b, c, X.workPort, here];
   });
-  ok(C[0] === "8080 · Master" && C[1] === "8080 · Master" && C[2] === "8085 · Search model" && C[3] === 8085 && C[4] === "8085", "the corner marks the port I work in: 8080 by default, a backup answer does not move it, only my choice does; Ports marks it", C.join(" | "));
+  ok(C[0] === "8080 · Master" && C[1] === "8080 · Master" && C[2] === "8085 · Embedding" && C[3] === 8085 && C[4] === "8085", "the corner marks the port I work in: 8080 by default, a backup answer does not move it, only my choice does; Ports marks it", C.join(" | "));
   await p.evaluate(() => { xsheet = ""; paint(); });
   await p.screenshot({ path: path.join(os.tmpdir(), "portchip.png"), clip: { x: 0, y: 0, width: 380, height: 80 } });
 

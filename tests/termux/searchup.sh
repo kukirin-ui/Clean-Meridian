@@ -28,11 +28,22 @@ ok 'up 8085 && up 8086' "both still answer after the job ended (started detached
 run
 ok '[ "$(code)" = 0 ] && grep -q "OK embedding already answers" "$T/out"' "a second Repair while it runs: nothing started twice, READY"
 stop
-# 3.0.33 the search model's own pod (Chat › Tweaks › Ports › 8085): its llama-server is the one started
+# 3.0.37 a closed port (Chat › Tweaks › llama.cpp › 8085): with its own build it starts from the pod's build only
 mkdir -p "$T/home/.meridian/ports/8085/bin"; cp "$T/bin/llama-server" "$T/home/.meridian/ports/8085/bin/llama-server"
+printf 'echo "OK port 8085: own build, CPU build (no Vulkan)"\n' > "$T/home/.meridian/ports/8085/ensure.sh"
 run
-ok '[ "$(code)" = 0 ] && grep -q "OK llama.cpp: the search model.s own build (port 8085)" "$T/out" && pgrep -f "$T/home/.meridian/ports/8085/bin/llama-server" >/dev/null' "with its own pod, the search model starts from the pod's build"
-pkill -f "$T/home/.meridian/ports/8085/bin/llama-server" 2>/dev/null; stop; rm -rf "$T/home/.meridian/ports"
+ok '[ "$(code)" = 0 ] && grep -q "OK llama.cpp: port 8085.s own build" "$T/out" && pgrep -f "$T/home/.meridian/ports/8085/bin/llama-server" >/dev/null' "a closed port: it starts from the pod's own build"
+pkill -f "$T/home/.meridian/ports/8085/bin/llama-server" 2>/dev/null; stop
+# its build not there yet: it says so and starts nothing (no Termux package behind the owner's back)
+rm -rf "$T/home/.meridian/ports/8085/bin"; printf 'echo "BUILDING port 8085: building CPU build (no Vulkan) now"\n' > "$T/home/.meridian/ports/8085/ensure.sh"
+run
+ok '[ "$(code)" = 1 ] && grep -q "^FAILED NOBUILD port 8085 runs only its own build" "$T/out" && ! pgrep -f "$T/bin/llama-server" >/dev/null' "its build not ready: FAILED NOBUILD, nothing started"
+stop
+# the Termux package only when that is the port's own choice
+printf 'echo "OK port 8085: Termux package (no build)"\n' > "$T/home/.meridian/ports/8085/ensure.sh"
+run
+ok '[ "$(code)" = 0 ] && grep -q "OK llama.cpp: the Termux package, port 8085.s choice" "$T/out"' "its preset is the Termux package: the package runs it"
+stop; rm -rf "$T/home/.meridian/ports"
 
 run env MERIDIAN_STANDIN=error
 ok '[ "$(code)" = 1 ] && grep -q "^FAILED the server stopped while starting: error: failed to load model" "$T/out"' "a server that stops with an error: FAILED with its own error line, exit 1"

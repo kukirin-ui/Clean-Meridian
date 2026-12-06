@@ -92,7 +92,7 @@ function shellRun(script, env) {
   /* 4. the start script */
   const sc = await p.evaluate((ad) => {
     const m = X.mesh.models[0]; X.mesh.adapters = [{ file: ad, slot: "chat" }];
-    m.tune = Object.assign({}, m.tune, { think: false, kvu: "on", extra: "--made-up-flag 7" }); const a = meshScript(m);
+    m.tune = Object.assign({}, m.tune, { think: false, prio: "2", extra: "--made-up-flag 7" }); const a = meshScript(m);
     m.tune = Object.assign({}, m.tune, { think: true, extra: "" }); const on = meshScript(m);
     m.tune = Object.assign({}, m.tune, { think: false, mlock: "on" }); const lm = meshScript(m), lm2 = (m.tune.mmap = "off", meshOpts(meshTuneFor(m)));
     m.tune = Object.assign({}, m.tune, { mlock: "", mmap: "" });
@@ -103,7 +103,7 @@ function shellRun(script, env) {
   const r0 = shellRun(sc.a.replace("--made-up-flag 7", ""));
   ok(/READY/.test(r0.out) && /-rea off/.test(r0.last) && !/reasoning-budget/.test(r0.last), "thinking off: -rea off (the current llama-server switch)", r0.last.slice(0, 200));
   const r1 = shellRun(sc.a, { REFUSE: "-rea --made-up-flag" });
-  ok(/READY/.test(r1.out) && /--reasoning-budget 0/.test(r1.last) && !/-rea off/.test(r1.last) && !/made-up-flag/.test(r1.last) && /--lora/.test(r1.last) && /--kv-unified/.test(r1.last) && /--spec-type/.test(r1.last) && !/adapters did not load/.test(r1.out),
+  ok(/READY/.test(r1.out) && /--reasoning-budget 0/.test(r1.last) && !/-rea off/.test(r1.last) && !/made-up-flag/.test(r1.last) && /--lora/.test(r1.last) && /--prio 2/.test(r1.last) && /--spec-type/.test(r1.last) && !/adapters did not load/.test(r1.out),
     "a refused flag goes alone: -rea steps down to --reasoning-budget 0, the unknown flag goes; adapters, speculative decoding and the rest stay", r1.out.split("\n").filter((l) => /NOTE/.test(l)).join(" / "));
   const r2 = shellRun(sc.a, { REFUSE: "-rea --reasoning-budget" });
   ok(/READY/.test(r2.out) && /--chat-template-kwargs \{"enable_thinking":false\}/.test(r2.last) && /NOTE[^\n]*--reasoning-budget/.test(r2.out), "an older build: the template switch, said in a NOTE", r2.last.slice(0, 220));

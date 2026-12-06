@@ -104,8 +104,8 @@ function sh(script, env) { try { return execFileSync("sh", ["-c", script], { env
     const x2 = A.resolve(g("exynos2400"), { devs: ["Vulkan0: Samsung Xclipse 940"], hasGpu: true, build: 11000 }).set;
     return { e1, e2, x1, x2, anyLower: L.some((x) => { const s = A.resolve(x, { devs: [], hasGpu: true, hasOcl: true }).set; return s.ctk && s.ctk !== "f16"; }) };
   });
-  ok(T2.e1.backend === "gpu" && T2.e1.ngl === "99" && T2.e1.threads === "4" && T2.e1.cpumask === "0xf" && T2.e1.ctk === "f16" && T2.e1.fa === "off", "8 Elite with OpenCL: all layers on the GPU, 4 threads -C 0xf, f16 KV, FA off", JSON.stringify(T2.e1));
-  ok(T2.e2.backend === "cpu" && T2.e2.threads === "6" && T2.e2.cpumask === "0x3f" && !T2.e2.fa, "8 Elite without OpenCL in the build: the CPU values (6 threads, -C 0x3f)", JSON.stringify(T2.e2));
+  ok(T2.e1.backend === "gpu" && T2.e1.ngl === "99" && T2.e1.threads === "4" && T2.e1.cores === "0-3" && T2.e1.ctk === "f16" && T2.e1.fa === "off", "8 Elite with OpenCL: all layers on the GPU, 4 threads on cores 0-3 (its -C 0xf), f16 KV, FA off", JSON.stringify(T2.e1));
+  ok(T2.e2.backend === "cpu" && T2.e2.threads === "6" && T2.e2.cores === "0-5" && !T2.e2.fa, "8 Elite without OpenCL in the build: the CPU values (6 threads on cores 0-5)", JSON.stringify(T2.e2));
   ok(T2.x1.ub === "64" && !T2.x2.ub, "Xclipse 940: ubatch 64 only on builds before the fix (b10829)", JSON.stringify([T2.x1, T2.x2]));
   ok(!T2.anyLower, "no preset lowers the KV cache below f16");
 
