@@ -25,6 +25,14 @@ try{for(const [width,height] of SIZES)for(const [app,dir] of Object.entries(DIR)
   };
  });
  await p.goto('file://'+path.join(R,'out/assets',dir,'index.html'));
+ if(app==='chat'){
+  // 3.0.38 Chat's background is still: its own CSS layer fills the tall screen, stays put through a long page, no WebGL
+  await p.waitForTimeout(800);
+  const c=await p.evaluate(()=>{xsheet='settings';paint();let count=0;for(const e of document.querySelectorAll('*')){if(e.clientHeight>100&&e.scrollHeight>e.clientHeight+30&&/auto|scroll/.test(getComputedStyle(e).overflowY)){e.scrollTop=e.scrollHeight;if(e.scrollTop>0)count++;}}
+   const l=document.getElementById('xbg'),r=l?l.getBoundingClientRect():{x:9,y:9,width:0,height:0},cs=l?getComputedStyle(l):{};return {count,rect:[r.x,r.y,r.width,r.height],fixed:cs.position,gl:!!window.MfxGL||!!document.getElementById('mfx-gl'),img:cs.backgroundImage||''};});
+  assert(c.count>0&&c.fixed==='fixed'&&!c.gl&&/gradient/.test(c.img)&&c.rect[0]<=1&&c.rect[1]<=1&&c.rect[2]>=width-1&&c.rect[3]>=height-1,'chat still layer must fill the viewport after scroll '+JSON.stringify(c));
+  assert.equal(errors.length,0,errors.join('\n'));console.log('PASS',app,width+'x'+height,'still layer fills the screen, long scroll, no WebGL');pass++;await ctx.close();continue;
+ }
  if(app==='core'){await p.waitForTimeout(300);await p.evaluate(()=>{const r=document.getElementById('reveal');if(r)r.remove();hubPause();MeridianCorePage.open();});}
  await p.waitForFunction(()=>window.MfxGL&&MfxGL.photo,{},{polling:100});
  const off=await p.evaluate(()=>{__tick(1000);MfxGL.redraw();const a=__bands();MfxGL.redraw();return {a,b:__bands(),q:__q.length,err:MfxGL.error||''};});

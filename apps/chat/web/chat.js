@@ -650,9 +650,7 @@ function renderRoom() {
   if ((cfg.seats || []).length > 1 && X.choice === "online") h += seatBar();
   h += '<div class="x-msgs" id="msgs">';
   if (!msgs.length && !(busy && live)) {
-    h += '<div class="x-empty"><div class="x-orbbig"></div><div class="x-hi"><b>What are we building?</b><p>Attach a screenshot, a file or a whole .zip with +. Pick a project in the menu to give every chat the same instructions and files.</p></div>'
-      + mindGate()
-      + '<div class="x-sugs">' + X.prompts.slice(0, 3).map(function (p) { return '<button type="button" data-xprompt="' + esc(p.id) + '">' + esc(p.title) + '</button>'; }).join("") + '</div></div>';
+    h += '<div class="x-empty">' + shortcuts() + '</div>';
   }
   const copyBtn = function (i, cls) { return '<div class="x-acts' + cls + '"><button type="button" class="x-act" data-xcopymsg="' + i + '" aria-label="Copy message">' + svg("copy") + '<span>Copy</span></button></div>'; };
   msgs.forEach(function (m, i) {
@@ -1588,17 +1586,21 @@ function calcCheck(reply, ctx) {
 if (window.MeridianMind) MeridianMind.onChange(function () { if (!busy) { try { paint(); } catch (e) {} } });
 
 /* 3.0.00: Core's Mind at the gate: what the suite knows right now, read from the mirror (no wait, no copy) */
-function mindGate() {
-  if (!window.MeridianMind) return "";
-  const hl = MeridianMind.health();
-  if (hl.state === "OFFLINE") return '<div class="x-mindgate"><b>Standalone</b> · Meridian Core is not installed or not running: Chat works on its own, without the suite\'s shared knowledge.</div>';
+/* 3.0.38 the empty chat: no welcome text and no sample prompts; four ways into the system, each with what it is now */
+function coreSays() {
+  if (!window.MeridianMind) return "not here";
+  let hl = null; try { hl = MeridianMind.health(); } catch (e) { hl = null; }
+  if (!hl || hl.state === "OFFLINE") return "standalone · not running";
   let m = null; try { m = MeridianMind.mirror(); } catch (e) { m = null; }
-  if (!m) return "";
-  const warn = hl.state && hl.state !== "ONLINE" && hl.state !== "UNKNOWN" ? ' · <b>' + esc(String(hl.state).replace("_", " ").toLowerCase()) + '</b>' + ((hl.reasons || []).length ? ': ' + esc(hl.reasons[0]) : '') : '';
-  const susp = hl.constitution && hl.constitution.suspended ? ' · autonomy suspended' : '';
-  const all = [].concat(m.cards || [], m.fixes || [], m.lessons || [], m.learned || []), ver = all.filter(function (c) { return c.trust === "VERIFIED"; }).length;
-  const t = m.trust || {};
-  return '<div class="x-mindgate"><b>Core\'s Mind</b> · ' + all.length + ' known (' + ver + ' verified): ' + (m.fixes || []).length + ' fixes, ' + (m.learned || []).length + ' learned, ' + (m.cards || []).length + ' cards · ' + (m.docs || []).length + ' sources · ledger ' + (t.records || 0) + (t.ok === false ? ' · <b>integrity check failed</b>' : '') + warn + susp + '</div>';
+  const n = m ? [].concat(m.cards || [], m.fixes || [], m.lessons || [], m.learned || []).length : 0;
+  return (hl.state === "ONLINE" ? "online" : String(hl.state || "").replace("_", " ").toLowerCase()) + (n ? " · " + n + " known" : "");
+}
+function shortcuts() {
+  const PW = window.MeridianPortWin, m = PW ? PW.modelOf(MAIN_PORT) : null, up = !!(PW && m && PW.state(MAIN_PORT).k === "up"), pj = proj();
+  const model = X.choice === "online" ? "online · " + seatName(cfg.activeSeat) : m ? m.name + (up ? " · running" : " · stopped") : "none on " + MAIN_PORT;
+  const tile = function (go, name, line, on) { return '<button type="button" class="x-go' + (on ? " on" : "") + '" data-xshort="' + go + '"><b>' + esc(name) + '</b><span>' + esc(line) + '</span></button>'; };
+  return '<div class="x-gos">' + tile("models", "Model", model, up || X.choice === "online") + tile("llama", "llama.cpp", "how " + MAIN_PORT + " runs") + tile("pipe", "Core", coreSays(), /^online/.test(coreSays()))
+    + tile("projects", "Project", pj ? pj.name : "none", !!pj) + '</div>';
 }
 
 /* 3.0.00: correcting the Intelligence Router: a small sheet of the seven kinds; the pick trains Chat's router */
@@ -4681,6 +4683,8 @@ function bind() {
   document.querySelectorAll("[data-xrm]").forEach(function (b) { b.onclick = function () { pendingAtt.splice(Number(b.getAttribute("data-xrm")), 1); paint(); }; });
   document.querySelectorAll("[data-xpick]").forEach(function (b) { b.onclick = function () { pick(b.getAttribute("data-xpick")); }; });
   document.querySelectorAll("[data-copy]").forEach(function (b) { b.onclick = function () { try { MeridianPhone.clip(b.getAttribute("data-copy")); toast("Copied"); } catch (e) {} }; });
+  /* 3.0.38 the empty chat's shortcuts: Tweaks › Ports, llama.cpp, Framework, or the projects */
+  document.querySelectorAll("[data-xshort]").forEach(function (b) { b.onclick = function () { const g = b.getAttribute("data-xshort"); drawerOpen = false; if (g === "projects") xsheet = "projects"; else { PhonePage.section(g); xsheet = "phone"; } paint(); }; });
   document.querySelectorAll("[data-xprompt]").forEach(function (b) { b.onclick = function () { const p = X.prompts.find(function (x) { return x.id === b.getAttribute("data-xprompt"); }); if (!p) return; draft = (draft ? draft + "\n" : "") + p.text; xsheet = null; paint(); const ta = $("draft"); if (ta) ta.focus(); }; });
   // projects
   on("xpnew", function () { mfPrompt("Project name", "").then(function (n) { n = String(n || "").trim(); if (!n) return; const p = { id: uid(), name: n.slice(0, 40), instructions: "", files: [] }; X.projects.push(p); X.activeProject = p.id; saveX(); paint(); }); });

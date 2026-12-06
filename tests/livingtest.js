@@ -1,11 +1,11 @@
 /* 2.5.1 the living backgrounds (shared/web/mfx-gl.js, img/bg/<app>.js, the v2.5.1 pictures) in software WebGL, frame by
    frame (animation frames and the page clock are stepped by the test):
-   - all five apps: the picture, its data map and its lines load, strands, orbits and rising particles are drawn, no errors
+   - every app but Chat (3.0.38: Chat's background is still, CSS only, nothing loaded or drawn): the picture, its data map and its lines load, strands, orbits and rising particles are drawn, no errors
    - Motion On: tilting moves the room more than the motif, the twist turns it; System: the tilt moves nothing;
      Off: one still frame, the plain picture, no effects, no more frames
    - Level: High draws everything, Mid fewer fibres and particles, Low only the picture's own light
    - the entrance: the picture rises from the bottom (the top is dark at first), a tap skips it
-   - Chat: brighter while the model answers; Gaming: the orbits speed up with the load
+   - Chat: no scene at all, no WebGL, no moving field, its own still layer; Gaming: the orbits speed up with the load
    - the Motion level control in every app's settings (the shared family rows, MfxFamily) and in Core's settings; one tap saves it for all
    - Core's page: the picture lives inside the page while it is open and stops when it closes; the 3D menu is unchanged
    node tests/livingtest.js */
@@ -45,7 +45,7 @@ async function open(b, app, prefs) {
   await p.addInitScript(o => { localStorage.setItem("m-prefs", JSON.stringify(Object.assign({ _t: 1 }, o)));}, prefs);
   await p.goto("file://" + path.join(ROOT, "out/assets", DIR[app], "index.html"));
   if (app === "core") { await p.waitForTimeout(400); await p.evaluate(() => { const r = document.getElementById("reveal"); if (r) r.remove(); if (window.hubPause) hubPause(); MeridianCorePage.open(); }); }
-  for (let i = 0; i < 100 && !(await p.evaluate(() => !!(window.MfxGL && MfxGL.photo))); i++) await p.waitForTimeout(100);
+  for (let i = 0; app !== "chat" && i < 100 && !(await p.evaluate(() => !!(window.MfxGL && MfxGL.photo))); i++) await p.waitForTimeout(100);
   await p.evaluate(() => { const s = document.createElement("style"); s.textContent = "#app,#mfx-veil{opacity:0!important}"; document.head.appendChild(s); window.MfxMotion = { get: () => window.__tilt, refresh() {}, recenter() {} }; });
   return { p, ctx, errs };
 }
@@ -55,19 +55,20 @@ async function open(b, app, prefs) {
   const ALL = [0, 0, 1, 1], TOP = [0, 0, 1, .3], ROOM = [0, 0, 1, .07];
 
   /* every app, Motion On, High */
-  for (const app of Object.keys(DIR)) {
+  for (const app of Object.keys(DIR).filter((x) => x !== "chat")) {
     const a = await open(b, app, { motion: "full", level: "high" });
     const r = await a.p.evaluate(() => { __steps(1000, 4200); __draw.lines = __draw.points = 0; __steps(4217, 4217); return { photo: !!MfxGL.photo, err: MfxGL.error || "", lines: __draw.lines, points: __draw.points }; });
       /* exact strand + orbit geometry of the current picture */
     const photo = JSON.parse(fs.readFileSync(path.join(ROOT, "out/assets", DIR[app], "img/bg", app + ".js"), "utf8").match(/window.MFX_PHOTO\s*=\s*(\{.*\})\s*;/s)[1]);
-    const expectedLines = photo.lines.reduce((n, l) => n + (l.length / 3 - 1) * 10, 0) + (app === "chat" ? 4 : 3) * 3 * 160 * 2;
+    const expectedLines = photo.lines.reduce((n, l) => n + (l.length / 3 - 1) * 10, 0) + 3 * 3 * 160 * 2;
     ok(r.photo && !r.err && r.lines === expectedLines && r.points === expectedLines + 1400, app + ": the picture lives (strands, orbits, rising particles)", JSON.stringify(r));
     ok(!a.errs.length, app + ": no console errors", a.errs.slice(0, 2).join(" | "));
     await a.ctx.close();
   }
 
-  /* Motion On: two copies at the same moment, one tilted (and one twisted) */
-  const pose = async (prefs, tilt) => { const a = await open(b, "chat", prefs); const s = await a.p.evaluate(t => { __steps(1000, 4000); window.__tilt = t; __steps(4017, 5200); return __snap(); }, tilt); await a.ctx.close(); return s; };
+  /* Motion On: two copies at the same moment, one tilted (and one twisted); Chat has no scene since 3.0.38 */
+  const PAPP = process.env.LIVING_APP || "gaming";
+  const pose = async (prefs, tilt) => { const a = await open(b, PAPP, prefs); const s = await a.p.evaluate(t => { __steps(1000, 4000); window.__tilt = t; __steps(4017, 5200); return __snap(); }, tilt); await a.ctx.close(); return s; };
   const on0 = await pose({ motion: "full" }, { x: 0, y: 0, z: 0 }), on1 = await pose({ motion: "full" }, { x: .9, y: .5, z: 0 }), on2 = await pose({ motion: "full" }, { x: 0, y: 0, z: .9 });
   const FACE = [.38, .2, .62, .38];
   const dF = diff(on0, on1, FACE), dR = diff(on0, on1, ROOM), dT = diff(on0, on2, ROOM);
@@ -77,7 +78,7 @@ async function open(b, app, prefs) {
   ok(diff(sy0, sy1, ALL) < .05, "Motion System: the phone's movement moves nothing", diff(sy0, sy1, ALL).toFixed(3));
 
   /* Motion Off */
-  const off = await open(b, "chat", { motion: "reduce" });
+  const off = await open(b, PAPP, { motion: "reduce" });
   /* the page's one-time "after the first frame" waits (the Deck's and Aurora's start, 3.0.12) are not animation: let them
      run, then nothing may ask for another frame (an animation loop asks again every frame) */
   const so = await off.p.evaluate(() => { __steps(0, 200); __draw.lines = __draw.points = 0; MfxGL.redraw(); __steps(220, 600); return { lines: __draw.lines, points: __draw.points, asked: __rafQ.length }; });
@@ -99,11 +100,11 @@ async function open(b, app, prefs) {
   ok(mean(skip, TOP) > mean(early, TOP) * 1.4, "a tap skips the entrance", mean(skip, TOP).toFixed(1));
   await e2.ctx.close();
 
-  /* Chat answering */
+  /* Chat: a still background (3.0.38): no WebGL scene, no field, its own CSS layer, no frame asked for it */
   const c1 = await open(b, "chat", { motion: "full" });
-  const idle = await c1.p.evaluate(() => { __steps(1000, 4000); return __snap(); });
-  const busy = await c1.p.evaluate(() => { window.__turnLocal = 1; const d = document.createElement("div"); d.className = "x-live"; d.style.display = "none"; document.body.appendChild(d); __steps(4017, 6000); return __snap(); });
-  ok(mean(busy, ALL) > mean(idle, ALL), "Chat: brighter while the model answers", mean(idle, ALL).toFixed(1) + " -> " + mean(busy, ALL).toFixed(1));
+  const st = await c1.p.evaluate(() => ({ gl: !!window.MfxGL, canvas: !!document.getElementById("mfx-gl") || !!document.getElementById("mfx-field"), layer: !!document.getElementById("xbg"), pic: [...document.scripts].some((x) => /img\/bg\//.test(x.src)) }));
+  ok(!st.gl && !st.canvas && st.layer && !st.pic, "Chat: a still background, nothing loaded or drawn for it", JSON.stringify(st));
+  ok(!c1.errs.length, "chat: no console errors", c1.errs.slice(0, 2).join(" | "));
   await c1.ctx.close();
 
   /* the level control */

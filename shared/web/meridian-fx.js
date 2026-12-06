@@ -456,7 +456,7 @@
       if (col.motion === 'reduce') draw(0);
     }
     function mount() {
-      if (cv || !D.body) return;
+      if (cv || !D.body || W.MFX_STILL) return;   /* 3.0.38 an app with a still background (Chat): no field, no veil */
       cv = D.createElement('canvas'); cv.id = 'mfx-field'; cv.setAttribute('aria-hidden', 'true');
       var veil = D.createElement('div'); veil.id = 'mfx-veil'; veil.setAttribute('aria-hidden', 'true');
       D.body.insertBefore(veil, D.body.firstChild);
@@ -733,7 +733,7 @@
   function start() {
     field.mount(); look(); beat();
     /* each app arrives its own way */
-    if (col.motion !== 'reduce' && D.body.animate) {
+    if (col.motion !== 'reduce' && D.body.animate && !W.MFX_STILL) {
       var IN = {
         chat: [[{ opacity: 0, transform: 'scale(.35) rotate(-14deg)', filter: 'blur(18px)' }, { opacity: 1, transform: 'scale(1.02) rotate(1deg)', filter: 'blur(0)', offset: .75 }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], 760],
         gaming: [[{ opacity: 0, transform: 'scale(1.6)', filter: 'blur(22px) brightness(2)' }, { opacity: 1, transform: 'none', filter: 'blur(0) brightness(1)' }], 620],

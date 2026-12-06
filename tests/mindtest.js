@@ -88,8 +88,8 @@ const CORE = () => {
   ok(r.after === "write", "after a correction the router learns the new kind", r.before + " -> " + r.after);
   ok(r.outcomes.some(o => o.learner === "chat" && o.action === "route:write" && o.reward === 1) && r.outcomes.some(o => o.reward === 0),
     "the correction reaches Core as outcomes (one success, one miss)", r.outcomes.length + " outcomes");
-  const gate = await ev("paint the start screen", () => { view = { name: "room", id: "" }; paint(); return (document.querySelector(".x-mindgate") || {}).textContent || ""; });
-  ok(/Core's Mind · 4 known \(2 verified\): 1 fixes, 1 learned, 2 cards · 1 sources · ledger 12/.test(gate), "Chat's start screen shows Core's Mind from the mirror", gate);
+  const gate = await ev("paint the start screen", () => { view = { name: "room", id: "" }; paint(); return (document.querySelector('[data-xshort="pipe"]') || {}).textContent || ""; });
+  ok(/^Core(online|.*) · 4 known$/.test(gate), "Chat's start screen shortcut says how Core is and what its Mind knows (3.0.38)", gate);
   ok(!errs.length, "no page errors", errs.join(" | "));
   if (fails) await d.fail(fails + " check(s) failed"); else await d.close();
   await D.bound(b.close(), 15000); console.log(fails ? fails + " FAILED" : "all ok"); process.exit(fails ? 1 : 0);
