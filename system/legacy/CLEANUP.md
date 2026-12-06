@@ -113,7 +113,7 @@ By hand, because only Termux and Android can allow it:
 Not downloadable, kept outside Termux or lost:
 - the signing key (~/meridian-keys/*.p12): without it the installed apps cannot be updated, only removed with their
   data and installed again under a new key;
-- MiniCPM5-15B-A2.5B (not public) and its API key file (~/.minicpm_key);
+- the MiniCPM API key file (~/.minicpm_key). MiniCPM5-15B-A2.5B itself is public (OpenBMB, Hugging Face, with GGUF) and can be downloaded again;
 - the GitHub sign-in (gh auth login again) and the SSH key that signs commits (or a new one added to GitHub).
 Built again from the repository's recipe: 8080's MoE build (moe-world-8080 node).
 Not made again by anything: Parallel's old shell history hook (~/.parallel/hook.sh from ~/.bashrc) and qa_kit_v3;
