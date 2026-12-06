@@ -9,6 +9,8 @@ public final class ModelRoles {
         { "8081", "chat", "helper", "Seat 2, the worker and backup (any model, with its adapters): the Fixer, code, Doctor and Labs; answers Chat when Seat 1 is down or busy" },
         { "8082", "chat", "judge", "Chat's third server: format and judge; any size" },
         { "8083", "nullcloud", "nullcloud", "NullCloud's own model, last in NullCloud's order; normally empty" },
+        { "8089", "chat", "reranker", "The reranker (ADR-0017): scores how well each found card answers; only reranker settings, its own build" },
+        { "8090", "chat", "embedding", "Embeddings (ADR-0017): the semantic pair's vectors, a model of about 0.8B; only embedding settings, its own build. Core's search still runs on 8085/8086 until it moves here" },
     };
     /** job, kind (seat or chain), ports in order (comma separated), what it is for */
     public static final String[][] JOBS = {

@@ -28,7 +28,10 @@ Keep ADR-0015; adopt the owner's roster.
 ## Consequences
 
 - Easier: each endpoint has one model and one settings set; the semantic pair keeps its own build.
-- Harder: today's 8085 and 8086 keep running until 8090 replaces them; docs/ports.json is not changed yet (ADR-0001).
+- Harder: today's 8085 and 8086 keep running until 8090 replaces them.
+- Done in Chat 3.0.36: 8089 and 8090 are declared in docs/ports.json (servers and organism nodes) and are ports of their own in
+  Chat (Tweaks › Ports, llama.cpp, their windows), each with only its kind's settings, its own build and its own test. Core's
+  search still uses 8085/8086; moving it to 8090 is the next step.
 
 ## Revisit when
 

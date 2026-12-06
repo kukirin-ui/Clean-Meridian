@@ -26,18 +26,71 @@
   function seatOf(port) { port = Number(port); if (port === MAIN_PORT) return "fixer"; return ROLE_KEYS.find(function (r) { return ROLES[r].port === port; }) || ""; }
   function isSearch(port) { return info(port).role === "embed"; }
   function isExtra(port) { return !!info(port).extra; }
+  /* 3.0.36 the semantic pair (ADR-0017): 8089 the reranker, 8090 embeddings. Their model is a file of their kind (not one
+     of Chat's models) and they have only the settings that kind has: no chat template, no thinking, no adapters. */
+  function isSem(port) { var r = info(port).role; return r === "rerank" || r === "embedding"; }
+  var SEM_DEF = { rerank: { threads: 2, ctx: 4096, b: 4096, ub: 4096, ngl: 0, cores: "" }, embedding: { threads: 2, ctx: 2048, b: 2048, ub: 2048, ngl: 0, cores: "", pooling: "last" } };
+  function semCfg(port) {
+    var all = pmap("semPorts"), r = info(port).role;
+    if (!all[port] || typeof all[port] !== "object") all[port] = Object.assign({ file: "" }, SEM_DEF[r]);
+    return all[port];
+  }
+  function semModel(port) {
+    var c = semCfg(port); if (!c.file) return null;
+    return { id: "sem:" + port, sem: true, file: c.file, name: String(c.file).replace(/^.*\//, "").replace(/\.gguf$/i, ""), missing: !!c.missing };
+  }
+  function semFound(port) { var rx = info(port).role === "rerank" ? /rerank/i : /embed/i; return ((X.mesh && X.mesh.semantic) || []).filter(function (f) { return rx.test(f.path); }); }
+  function semScript(port) {
+    var c = semCfg(port), r = info(port).role, P = pdir(port), n = function (v, d) { v = parseInt(v, 10); return v > 0 || v === 0 ? v : d; };
+    var flags = r === "rerank" ? "--reranking" : "--embedding --pooling " + (/^(last|mean|cls|none)$/.test(c.pooling) ? c.pooling : "last");
+    var tu = { backend: n(c.ngl, 0) > 0 ? "gpu" : "cpu", cores: c.cores, threads: n(c.threads, 2) };
+    return 'F=' + sh(c.file) + '\n[ -f "$F" ] || { echo "MISSING $F"; exit 3; }\n'
+      + 'termux-wake-lock 2>/dev/null; ' + killPort(port) + 'sleep 1; mkdir -p ' + P + '; L=' + P + '/server.log\n'
+      + llamaEnv(tu, port) + meshTs(tu)
+      + 'setsid nohup $TS llama-server -m "$F" ' + flags + ' -c ' + n(c.ctx, 2048) + ' -b ' + n(c.b, 2048) + ' -ub ' + n(c.ub, 2048) + ' -t ' + n(c.threads, 2) + ' -ngl ' + n(c.ngl, 0)
+      + ' --host 127.0.0.1 --port ' + port + ' > $L 2>&1 < /dev/null & PID=$!\n'
+      + 'i=0; while [ $i -lt 120 ]; do curl -s -m 2 http://127.0.0.1:' + port + '/health 2>/dev/null | grep -q ok && { echo READY; exit 0; }; kill -0 $PID 2>/dev/null || break; sleep 1; i=$((i+1)); done\n'
+      + 'echo FAIL; tail -12 $L; exit 1\n';
+  }
+  function semStart(port) {
+    var c = semCfg(port), m = semModel(port);
+    return termuxRun(semScript(port), 300).then(function (r) {
+      var out = String(r.out || ""), up = pmap("portUp");
+      if (/READY/.test(out)) { up[port] = m.id; c.missing = false; saveX(); return { ok: true }; }
+      delete up[port];
+      if (/MISSING/.test(out)) { c.missing = true; saveX(); return { ok: false, msg: m.name + ": the file is not on the phone (" + c.file + ")." }; }
+      saveX(); return { ok: false, msg: m.name + " did not start on " + port + ".\n" + (out || "(no answer from Termux)").slice(-1200) };
+    });
+  }
+  /* the settings a reranker or an embedding model has, the same rows in the port window and in Tweaks › llama.cpp */
+  function semRows(port) {
+    var c = semCfg(port), rer = info(port).role === "rerank", found = semFound(port), d = SEM_DEF[info(port).role];
+    var row = function (k, name, sentence, ctrl) { return '<div class="tw-opt' + (sentence ? "" : " tight") + '" data-twk="sem.' + k + '"><div class="tw-l"><b>' + e(name) + '<em class="tw-ok">✓ saved</em></b>' + (sentence ? '<span>' + e(sentence) + '</span>' : '') + '</div>' + ctrl + '</div>'; };
+    var inp = function (k, ph, wide) { return '<input class="tw-in' + (wide ? " wide" : "") + '" data-pwsem="' + port + '|' + k + '" value="' + e(c[k] == null ? "" : c[k]) + '" placeholder="' + e(ph) + '" autocapitalize="off" autocomplete="off" spellcheck="false" inputmode="' + (k === "file" || k === "cores" ? "text" : "numeric") + '">'; };
+    var h = row("file", "Model file", rer ? "A reranker GGUF, like Qwen3-Reranker-0.6B." : "An embedding GGUF of about 0.8B, like Qwen3-Embedding-0.6B.", inp("file", "~/models/…gguf", true));
+    if (found.length) h += '<div class="tw-chips">' + found.slice(0, 4).map(function (f) { var on = f.path === c.file; return '<button type="button" class="' + (on ? "on" : "") + '" data-pwsemuse="' + port + '|' + e(f.path) + '">' + e(f.path.replace(/^.*\//, "").replace(/\.gguf$/i, "")) + '</button>'; }).join("") + '</div>';
+    else h += '<p class="tw-note">Ports › Find models lists the ' + (rer ? "rerankers" : "embedding models") + ' on this phone here.</p>';
+    h += row("cores", "Cores", "Small cores, like 0-5, leave the big ones to the chat models.", inp("cores", "all"))
+      + '<div class="tw-g2">' + row("threads", "Threads", "", inp("threads", String(d.threads))) + row("ngl", "GPU layers", "", inp("ngl", String(d.ngl)))
+      + row("ctx", "Context", "", inp("ctx", String(d.ctx))) + row("b", "Batch", "", inp("b", String(d.b))) + row("ub", "Micro batch", "", inp("ub", String(d.ub)))
+      + (rer ? "" : row("pooling", "Pooling", "", '<select class="tw-sel" data-pwsem="' + port + '|pooling">' + [["last", "last"], ["mean", "mean"], ["cls", "cls"]].map(function (o) { return '<option value="' + o[0] + '"' + ((c.pooling || "last") === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select>')) + '</div>'
+      + '<p class="tw-note">' + (rer ? "Each query and its card must fit the micro batch." : "Each text must fit the micro batch; Qwen3-Embedding pools the last token.") + ' Load starts it with these.</p>';
+    return h;
+  }
   function short(x) { return String(x.t || "").replace(/^Seat \d+ · /, "").replace(/ and backup$/, ""); }
   function pmap(k) { if (!X[k] || typeof X[k] !== "object") X[k] = {}; return X[k]; }
 
   /* ---------------------------------------------------------------- the model on a port and its state */
   function modelOf(port) {
-    port = Number(port); var s = seatOf(port), p = pipeState();
+    port = Number(port); if (isSem(port)) return semModel(port);
+    var s = seatOf(port), p = pipeState();
     if (s === "fixer") return fixerModel();
     if (s) return pipeModel(p[s]);
     return pipeModel(pmap("portModel")[port]);
   }
   function upOf(port) {
     port = Number(port); var m = modelOf(port), s = seatOf(port), p = pipeState(); if (!m) return false;
+    if (isSem(port)) return pmap("portUp")[port] === m.id;
     if (s === "fixer") return X.mesh.loaded === m.id;
     if (s) return p.up[s] === m.id;
     return pmap("portUp")[port] === m.id;
@@ -100,9 +153,10 @@
     if (m.missing) { toast(m.name + ": the file is not on the phone"); return; }
     if (S.busy[port]) return;
     if (!termuxFree()) { toast("Termux is busy. Try again when it is free."); return; }
-    if (s && s !== "fixer" && !roleModel(s)) { toast(m.name + " already runs on " + MAIN_PORT + ". Give " + port + " another model."); return; }
+    if (s && s !== "fixer" && !isSem(port) && !roleModel(s)) { toast(m.name + " already runs on " + MAIN_PORT + ". Give " + port + " another model."); return; }
     S.busy[port] = "loading " + m.name + "…"; say(port, "▶ load " + m.name + " on " + port); redrawAll(); paintCards();
     waitPoll().then(function () {
+      if (isSem(port)) return semStart(port);
       if (s === "fixer") { X.mesh.loaded = ""; return meshLoad(m); }
       return s ? roleStart(s) : extraStart(port, m);
     }).then(function (r) {
@@ -174,7 +228,7 @@
   function tweaksOpen() { return typeof xsheet !== "undefined" && xsheet === "phone"; }
   /* the port buttons on a model row: tap a port to put this model there (again to take it off) */
   function numButtons(m, i) {
-    return list().filter(function (x) { return !isSearch(x.port); }).map(function (x) {
+    return list().filter(function (x) { return !isSearch(x.port) && !isSem(x.port); }).map(function (x) {
       var on = (modelOf(x.port) || {}).id === m.id;
       return '<button type="button" class="pg-num pw-pn' + (on ? " on" : "") + '" data-pwput="' + x.port + '|' + e(m.id) + '" aria-pressed="' + on + '" aria-label="' + e(m.name) + ' on port ' + x.port + '"' + (m.missing ? " disabled" : "") + '>' + x.port + '</button>';
     }).join("");
@@ -288,6 +342,7 @@
   function row(k, v) { return '<div class="pw-kv"><span>' + e(k) + '</span><b>' + e(v) + '</b></div>'; }
   function modelPage(w) {
     var port = w.port, m = modelOf(port);
+    if (isSem(port)) return '<div class="tw-sem">' + semRows(port) + '</div><div class="pw-acts"><button type="button" class="pw-b pri" data-pwload="' + port + '"' + (S.busy[port] || !m ? " disabled" : "") + '>' + (upOf(port) ? "Reload" : "Load") + '</button></div>';
     if (isSearch(port)) return '<p class="pw-note">The search model is Core\'s embedding model. Its file and settings are in Tweaks › Search model; its build is under Build here.</p><div class="pw-acts"><button type="button" class="pw-b pri" data-pwload="' + port + '">Open Search model</button></div>';
     var h = '<div class="pw-lbl">On this port</div>';
     h += m ? '<div class="pw-mrow on"><div><b>' + e(m.name) + '</b><small>' + e([qOf(m), m.bytes ? (m.bytes / 1073741824).toFixed(1) + " GB" : "", state(port).t].filter(Boolean).join(" · ")) + '</small></div>'
@@ -325,6 +380,10 @@
   }
   function testPage(w) {
     var port = w.port, t = S.test[port] || "", up = upOf(port) || (stOf(port) || {}).pid;
+    if (isSem(port)) { var rer = info(port).role === "rerank";
+      return '<div class="pw-tl"><button type="button" class="pw-b pri" data-pwtest="' + port + '|' + (rer ? "rerank" : "embed") + '"' + (up ? "" : " disabled") + '>' + (rer ? "Score a known pair" : "Make one vector") + '</button><span>' + (rer ? "The right card must score higher than the wrong one; some GGUF conversions score everything near 0." : "Reads how many numbers one text becomes, from the running server.") + '</span></div>'
+        + '<div class="pw-tl"><button type="button" class="pw-b" data-pwtest="' + port + '|props"' + (up ? "" : " disabled") + '>Health</button><span>/health and /props of this port</span></div>'
+        + (up ? "" : '<p class="pw-note">Nothing runs on ' + port + ': Load first.</p>') + '<pre class="pw-term short" data-pwtestout="' + port + '">' + e(t || "(no test yet)") + '</pre>'; }
     return '<div class="pw-tl"><button type="button" class="pw-b pri" data-pwtest="' + port + '|ask"' + (up ? "" : " disabled") + '>Quick answer</button><span>48 tokens from the running server; speed from its own timings</span></div>'
       + '<div class="pw-tl"><button type="button" class="pw-b" data-pwtest="' + port + '|props"' + (up ? "" : " disabled") + '>Health</button><span>/health and /props: context, model file, build</span></div>'
       + (isSearch(port) ? '' : '<div class="pw-tl"><button type="button" class="pw-b" data-pwtest="' + port + '|bench"' + (modelOf(port) ? "" : " disabled") + '>Speed test</button><span>llama-bench with this model\'s settings. It stops every running model first.</span></div>'
@@ -388,6 +447,11 @@
     }
     if (!termuxFree()) { toast("Termux is busy. Try again when it is free."); return; }
     var U = "http://127.0.0.1:" + port;
+    if (kind === "rerank" || kind === "embed") {
+      out(kind === "rerank" ? "Scoring a known pair on " + port + "…" : "Making one vector on " + port + "…");
+      waitPoll().then(function () { return termuxRun(kind === "rerank" ? rerankScript(U) : embedScript(U), 120); }).then(function (r) { out(kind === "rerank" ? rerankVerdict(r.out) : embedVerdict(r.out)); });
+      return;
+    }
     out(kind === "ask" ? "Asking port " + port + " for 48 tokens…" : "Reading /health and /props of " + port + "…");
     waitPoll().then(function () { return termuxRun(kind === "ask" ? askScript(U) : propsScript(U), kind === "ask" ? 400 : 40); }).then(function (r) {
       var o = String(r.out || "");
@@ -405,6 +469,29 @@ echo "$R" | tr ',' '\n' | grep -oE '"(predicted_per_second|prompt_per_second)":[
 printf 'TEXT %s\n' "$(echo "$R" | sed -n 's/^.*"content":"\(\([^"\\]\|\\.\)*\)".*$/\1/p' | head -c 400)"
 `;
   }
+  /* a reranker must rank the card that answers above the one that does not (index 0 is the right one) */
+  function rerankScript(U) {
+    return "R=$(curl -s -m 60 -H 'Content-Type: application/json' -d '{\"query\":\"What is the capital of France?\",\"documents\":[\"Paris is the capital of France.\",\"Bananas are yellow fruit.\"]}' " + U + "/v1/rerank)\n"
+      + String.raw`[ -n "$R" ] || { echo "No answer from the server."; exit 0; }
+echo "$R" | tr '{}' '
+
+' | grep -oE '"index":[0-9]+,"relevance_score":-?[0-9.eE+-]+' | sed -E 's/"index":([0-9]+),"relevance_score":/SCORE \1 /'
+`;
+  }
+  function rerankVerdict(o) {
+    var sc = {}; String(o || "").replace(/^SCORE (\d+) (\S+)/gm, function (_, i, v) { sc[i] = Number(v); return ""; });
+    if (sc[0] == null || sc[1] == null) return "No scores in the answer:\n" + String(o || "").slice(-500);
+    var f = function (x) { return Math.abs(x) < 0.001 && x !== 0 ? x.toExponential(1) : x.toFixed(3); };
+    return (sc[0] > sc[1] && sc[0] > 0.01 ? "Right: the card that answers scores higher, " : sc[0] > sc[1] ? "The order is right, but both scores are near 0: this GGUF may be a broken conversion; try another file. " : "Wrong order: this file does not rerank; try another GGUF. ") + f(sc[0]) + " against " + f(sc[1]) + ".";
+  }
+  function embedScript(U) {
+    return "R=$(curl -s -m 60 -H 'Content-Type: application/json' -d '{\"input\":\"Meridian finds cards by meaning.\"}' " + U + "/v1/embeddings)\n"
+      + String.raw`[ -n "$R" ] || { echo "No answer from the server."; exit 0; }
+echo "DIMS $(echo "$R" | grep -o '"embedding":\[[^]]*\]' | head -n 1 | tr ',' '
+' | grep -c .)"
+`;
+  }
+  function embedVerdict(o) { var n = Number((String(o || "").match(/DIMS (\d+)/) || [])[1]); return n > 1 ? "One text became " + n + " numbers: the server makes vectors." : "No vector in the answer:\n" + String(o || "").slice(-500); }
   function propsScript(U) {
     return 'echo "health: $(curl -s -m 5 ' + U + '/health)"\n' + "curl -s -m 5 " + U + "/props | tr ',' '\\n' | grep -E '\"(n_ctx|model_path|build_info|total_slots)\"' | head -n 8\n";
   }
@@ -545,6 +632,21 @@ printf 'TEXT %s\n' "$(echo "$R" | sed -n 's/^.*"content":"\(\([^"\\]\|\\.\)*\)".
     if (X.mesh.loaded === m.id) m.dirty = true;
     saveX(); toast(m.name + ": saved. Reload uses it.");
   }, true);
+  D.addEventListener("change", function (ev) {
+    var v = ev.target && ev.target.getAttribute && ev.target.getAttribute("data-pwsem"); if (!v) return;
+    var a = v.split("|"), port = Number(a[0]), k = a[1], c = semCfg(port), val = String(ev.target.value || "").trim();
+    if (/^(threads|ctx|b|ub|ngl)$/.test(k) && val !== "" && !/^\d+$/.test(val)) { toast("A whole number, or empty for the default"); ev.target.value = c[k] == null ? "" : c[k]; return; }
+    if (k === "cores" && val && !/^\d+(-\d+)?(,\d+(-\d+)?)*$/.test(val)) { toast("Write cores like 0-5 or 4,5"); ev.target.value = c.cores || ""; return; }
+    if (val === "") { c[k] = k === "file" || k === "cores" ? "" : SEM_DEF[info(port).role][k]; } else c[k] = /^(threads|ctx|b|ub|ngl)$/.test(k) ? Number(val) : val.replace(/^~(?=\/)/, TERMUX_HOME);
+    if (k === "file") c.missing = false;
+    saveX(); var row = ev.target.closest(".tw-opt"); if (row) { row.classList.remove("saved"); void row.offsetWidth; row.classList.add("saved"); }
+    paintCards();
+  }, true);
+  D.addEventListener("click", function (ev) {
+    var b = ev.target && ev.target.closest && ev.target.closest("[data-pwsemuse]"); if (!b) return;
+    var a = b.getAttribute("data-pwsemuse").split("|"), c = semCfg(Number(a[0])); c.file = a.slice(1).join("|"); c.missing = false; saveX();
+    toast(c.file.replace(/^.*\//, "") + " is on port " + a[0] + ". Load starts it."); redrawAll(); paintCards(); if (tweaksOpen()) paint();
+  }, true);
   D.addEventListener("keydown", function (ev) { var a = ev.target && ev.target.getAttribute && ev.target.getAttribute("data-pwopen"); if (a && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); open(a); } }, true);
 
   /* drag by the bar, resize by the corner; a touch on a window brings it to the front */
@@ -572,7 +674,7 @@ printf 'TEXT %s\n' "$(echo "$R" | sed -n 's/^.*"content":"\(\([^"\\]\|\\.\)*\)".
   D.addEventListener("pointerup", endDrag, true); D.addEventListener("pointercancel", endDrag, true);
   W.addEventListener("resize", function () { S.wins.forEach(clampWin); redrawAll(true); });
 
-  W.MeridianPortWin = { cards: cards, tile: tile, numButtons: numButtons, extraModels: extraModels, open: open, close: closeWin, load: load, stop: stop, modelOf: modelOf, state: state, seatOf: seatOf,
+  W.MeridianPortWin = { cards: cards, tile: tile, isSem: isSem, semRows: semRows, semScript: semScript, semCfg: semCfg, rerankScript: rerankScript, rerankVerdict: rerankVerdict, embedScript: embedScript, embedVerdict: embedVerdict, numButtons: numButtons, extraModels: extraModels, open: open, close: closeWin, load: load, stop: stop, modelOf: modelOf, state: state, seatOf: seatOf,
     polling: function () { return S.inflight; }, wins: function () { return S.wins.map(function (w) { return { port: w.port, page: w.page, min: w.min, x: w.x, y: w.y, w: w.w, h: w.h }; }); },
     shellScript: shellScript, pollScript: pollScript, take: take, askScript: askScript, propsScript: propsScript, logPath: logPath, newPort: newSheet };
 })(window);

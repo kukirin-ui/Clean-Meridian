@@ -27,7 +27,7 @@ const sh = (script, env) => execFileSync("bash", ["-c", script], { env: Object.a
   /* 1 (3.0.34: the ports are cards in Tweaks › Ports, each opening its window, port-windows.js) */
   await p.evaluate(() => { drawerOpen = false; PhonePage.section("models"); xsheet = "phone"; paint(); }); await p.waitForTimeout(400);
   const A = await p.evaluate(() => ({ pods: [...document.querySelectorAll(".pw-card[data-ptport]")].map((x) => x.getAttribute("data-ptport")), text: (document.getElementById("pwcards") || {}).textContent || "" }));
-  ok(A.pods.join(",") === "8080,8081,8082,8085", "1 Tweaks › Ports shows the four ports", A.pods.join(","));
+  ok(A.pods.join(",") === "8080,8081,8082,8085,8089,8090", "1 Tweaks › Ports shows the six ports (8089 reranker, 8090 embedding: 3.0.36)", A.pods.join(","));
   ok(/Master/.test(A.text) && /Worker/.test(A.text) && /Search model/.test(A.text), "1 each with its role");
 
   /* 2 */

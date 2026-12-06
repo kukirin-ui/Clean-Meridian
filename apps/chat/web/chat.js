@@ -2527,7 +2527,8 @@ function meshTs(tu) {
   if (!tu.cores) return 'TS=""\n';
   return 'TS=""; if command -v taskset >/dev/null 2>&1; then TS="taskset -c ' + tu.cores + '"; else echo "NOTE taskset is missing (pkg install util-linux); running on all cores"; fi\n';
 }
-function isEmbeddingModel(m) { return /embedding/i.test(String((m && m.file) || "") + " " + String((m && m.name) || "")); }
+/* 3.0.36 embedding models and rerankers never chat: they sit on their own ports (8090, 8089; port-windows.js) */
+function isEmbeddingModel(m) { return /embedding|rerank/i.test(String((m && m.file) || "") + " " + String((m && m.name) || "")); }
 function meshModels() { return ((X.mesh && X.mesh.models) || []).filter(function (m) { return !isEmbeddingModel(m); }); }
 function meshName(id) { const m = meshModels().find(function (x) { return x.id === id; }); return m ? m.name : id; }
 const CODE_RX = /```|\b(error|exception|traceback|stack ?trace|segfault|npm|pip|pkg|apt|gradle|kotlin|java|python|bash|shell|termux|adb|smali|apk|json|regex|sql|function|class|import|compile|build|bug|debug|script|code|kod|greška|greske|skript|naredb)/i;
@@ -3104,8 +3105,9 @@ function scanModels(folder) {
       .filter(function (f, i, a) { return a.findIndex(function (g) { return g.path === f.path; }) === i; });
     /* adapters (*.<slot>.lora.gguf) are not models: they go to X.mesh.adapters (full scans only) */
     const isAd = function (f) { return /\.lora\.gguf$/i.test(f.path); };
-    /* Embedding GGUFs are search models, never chat/mesh candidates. */
-    list = list.filter(function (f) { return !/embedding/i.test(f.path); });
+    /* Embedding GGUFs and rerankers are never chat/mesh candidates: they are offered to ports 8090 and 8089 (3.0.36) */
+    if (!folder && r.ok) X.mesh.semantic = list.filter(function (f) { return /embed|rerank/i.test(f.path) && !/\.lora\.gguf$|mmproj/i.test(f.path); });
+    list = list.filter(function (f) { return !/embedding|rerank/i.test(f.path); });
     const ads = list.filter(isAd); list = list.filter(function (f) { return !isAd(f); });
     if (!folder && r.ok) X.mesh.adapters = ads.map(function (f) { const sl = (f.path.match(/\.([a-z][a-z-]*)\.lora\.gguf$/i) || [])[1] || ""; return { file: f.path, slot: sl.toLowerCase(), bytes: f.bytes }; }).filter(function (a) { return ADAPTER_SLOTS[a.slot]; });
     const noStore = /NOSTORAGE/.test(String(r.out || ""));
@@ -3128,7 +3130,7 @@ function scanModels(folder) {
 }
 function addModel(path, mmproj, bytes) {
   path = meshPath(path); if (!/\.gguf$/i.test(path)) { toast("Pick a .gguf file"); return; }
-  if (/embedding/i.test(path)) { toast("Embedding models belong to Search model, not the chat mesh."); return; }
+  if (/embedding|rerank/i.test(path)) { toast("Embedding models and rerankers go on ports 8090 and 8089 (Tweaks › Ports)."); return; }
   mmproj = String(mmproj || "").trim() ? meshPath(mmproj) : "";
   if (meshModels().some(function (m) { return meshPath(m.file) === path; })) { toast("Already in the list"); return; }
   const base = path.replace(/^.*\//, "").replace(/\.gguf$/i, "");

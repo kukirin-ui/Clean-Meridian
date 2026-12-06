@@ -773,3 +773,12 @@ details.pg-grp details.pg-grp{background:rgba(255,255,255,.02)}
 #app .tw3 .tw-legacy .x-memrow{position:relative;border-radius:3px!important;border:1px solid var(--x-line)!important;background:rgba(255,255,255,.025)!important;box-shadow:none!important}
 #app .tw3 .tw-legacy .x-memrow::before{content:"";position:absolute;left:0;top:7px;width:2px;height:70%;background:linear-gradient(180deg,var(--x-b),transparent);box-shadow:0 0 6px var(--x-b)}
 #app .tw3 .tw-legacy select{padding:0 10px!important;line-height:30px!important}
+/* 3.0.36 the same rows inside a port window (8089, 8090: their settings in Model) */
+#pw-layer .tw-in,#pw-layer .tw-sel{box-sizing:border-box;flex:none;width:92px;height:30px!important;min-height:0!important;margin:0;padding:0 8px!important;border:1px solid var(--x-line)!important;border-radius:3px!important;background:rgba(0,0,0,.28)!important;color:var(--x-fg)!important;font:12px ui-monospace,Menlo,monospace!important;box-shadow:none!important;text-align:right}
+#pw-layer .tw-in.wide{width:58%;text-align:left}
+#pw-layer .tw-sel{width:auto;text-align:left}
+#pw-layer .tw-g2 .tw-in,#pw-layer .tw-g2 .tw-sel{width:64px}
+#pw-layer .tw-chips button{all:unset;cursor:pointer;padding:5px 9px;border:1px solid var(--x-line);border-radius:2px;font-size:11.5px;color:var(--x-mut)}
+#pw-layer .tw-chips button.on{color:#fff;border-color:color-mix(in srgb,var(--x-a) 60%,transparent);background:color-mix(in srgb,var(--x-a) 24%,transparent)}
+#app .tw3 .tw-in.wide{text-align:left}
+.tw-sem{display:flex;flex-direction:column;gap:4px}

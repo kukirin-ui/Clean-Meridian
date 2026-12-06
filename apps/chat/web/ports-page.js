@@ -33,7 +33,10 @@
     { port: 8080, role: "master", t: "Seat 1 · Master", d: "The MoE or any model, in real RAM. Its file is mapped (mmap), never locked, so the experts stay in the file and come in as needed." },
     { port: 8081, role: "worker", t: "Seat 2 · Worker and backup", d: "Doctor, Fixer, code and Labs while it waits; Seat 1's backup when Seat 1 is down." },
     { port: 8082, role: "seat3", t: "Seat 3", d: "A helper or judge next to the search model." },
-    { port: 8085, role: "embed", t: "Search model", d: "Core's embedding model; Core's starter uses this pod too." }
+    { port: 8085, role: "embed", t: "Search model", d: "Core's embedding model; Core's starter uses this pod too." },
+    /* 3.0.36 ADR-0017: the semantic pair, each with its own build and only the settings its kind of model has */
+    { port: 8089, role: "rerank", t: "Reranker", d: "Scores how well each found card answers the question." },
+    { port: 8090, role: "embedding", t: "Embedding", d: "Turns text into vectors, so cards are found by meaning." }
   ];
   /* 3.0.34 ports the owner adds (Tweaks › Ports › New port): kept in X.extraPorts, each with its own pod like the four above */
   var ROLE_T = { chat: "Chat model", reranker: "Reranker", empty: "Empty seat" };
@@ -83,7 +86,7 @@
 
   /* ---------------------------------------------------------------- build presets per port */
   var PROFILES = [["gpu", "GPU build (Vulkan)"], ["cpu", "CPU build (no Vulkan)"], ["mine", "My Build settings (Tweaks › Build)"], ["package", "Termux package (no build)"]];
-  var DEF = { 8080: "gpu", 8081: "gpu", 8082: "cpu", 8085: "cpu" };
+  var DEF = { 8080: "gpu", 8081: "gpu", 8082: "cpu", 8085: "cpu", 8089: "cpu", 8090: "cpu" };
   function xs() { try { return typeof X !== "undefined" ? X : null; } catch (x) { return null; } }
   function profile(port) {
     var x = xs(), v = x && x.portBuild && x.portBuild[port];

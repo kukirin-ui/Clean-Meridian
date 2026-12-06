@@ -75,6 +75,12 @@
   }
   function runPage(p) {
     if (isSearch(p)) return searchPage();
+    if (PW() && PW().isSem(p)) {
+      var rer = ports().find(function (x) { return x.port === p; }).role === "rerank", up = PW().state(p).k === "up";
+      return title(rer ? "Reranker" : "Embedding", rer ? "only reranker settings" : "only embedding settings") + PW().semRows(p)
+        + '<div class="tw-foot"><div class="tw-acts"><button type="button" class="tw-b pri" data-pwload="' + p + '">' + (up ? "Reload" : "Load") + '</button><button type="button" class="tw-b" data-pwstop="' + p + '">Stop</button>'
+        + '<button type="button" class="tw-b" data-pwpage="' + p + '|test">' + (rer ? "Score a known pair" : "Make one vector") + '</button></div></div>';
+    }
     var m = modelOf(p);
     if (!m) return '<div class="tw-empty"><b>No model on port ' + p + '</b><span>Put one on it in Ports: tap its number on a model.</span></div>';
     var i = X.mesh.models.indexOf(m), tu = meshTuneFor(m), raw = m.tune || {};
@@ -196,7 +202,7 @@
   /* ---------------------------------------------------------------- the page */
   function page() {
     var p = port(), m = isSearch(p) ? null : modelOf(p), sg = seg(), st = PW() ? PW().state(p) : { t: "" };
-    var head = '<div class="tw-ph"><div class="tw-who"><b>' + e(isSearch(p) ? "Search model" : m ? m.name : "No model") + '</b><span>port ' + p + ' · ' + e(st.t) + '</span></div>'
+    var head = '<div class="tw-ph"><div class="tw-who"><b>' + e(isSearch(p) ? "Search model" : m ? m.name : PW() && PW().isSem(p) ? "No file yet" : "No model") + '</b><span>port ' + p + ' · ' + e(st.t) + '</span></div>'
       + '<div class="tw-pick" role="radiogroup" aria-label="Port">' + ports().map(function (x) { return '<button type="button" role="radio" aria-checked="' + (x.port === p) + '" class="' + (x.port === p ? "on" : "") + '" data-tlport="' + x.port + '">' + x.port + '</button>'; }).join("") + '</div></div>'
       + '<div class="tw-tabs">' + [["run", "Run"], ["build", "Build"], ["drivers", "Drivers"], ["presets", "Presets"]].map(function (x) { return '<button type="button" class="' + (x[0] === sg ? "on" : "") + '" data-tlseg="' + x[0] + '">' + x[1] + '</button>'; }).join("") + '</div>';
     var body = sg === "build" ? buildPage(p) : sg === "drivers" ? driversPage(p) : sg === "presets" ? presetsPage(p) : runPage(p);
