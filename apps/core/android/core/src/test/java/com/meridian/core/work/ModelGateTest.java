@@ -30,10 +30,10 @@ public final class ModelGateTest {
     @Test
     public void chatPortsComeFromTheEngineRecordToo() {
         String env = "{\"seq\":4,\"at\":1,\"from\":\"chat\",\"data\":{\"url\":\"http://127.0.0.1:8090/v1\",\"name\":\"x\",\"helper\":{\"url\":\"http://127.0.0.1:8081/v1\"},\"judge\":{\"url\":\"http://127.0.0.1:8095/v1\"}}}";
-        assertArrayEquals(new int[] { 8080, 8081, 8082, 8090, 8095 }, ModelGate.chatPorts(env));
-        assertArrayEquals(new int[] { 8080, 8081, 8082 }, ModelGate.chatPorts(null));
-        assertArrayEquals(new int[] { 8080, 8081, 8082 }, ModelGate.chatPorts("not json"));
-        assertArrayEquals(new int[] { 8080, 8081, 8082 }, ModelGate.chatPorts("{\"url\":\"http://127.0.0.1:8087/v1\",\"name\":\"n\"}"));   // never NullCloud's port
+        assertArrayEquals(new int[] { 8080, 8081, 8082, 8089, 8090, 8095 }, ModelGate.chatPorts(env));
+        assertArrayEquals(new int[] { 8080, 8081, 8082, 8089, 8090 }, ModelGate.chatPorts(null));
+        assertArrayEquals(new int[] { 8080, 8081, 8082, 8089, 8090 }, ModelGate.chatPorts("not json"));
+        assertArrayEquals(new int[] { 8080, 8081, 8082, 8089, 8090 }, ModelGate.chatPorts("{\"url\":\"http://127.0.0.1:8087/v1\",\"name\":\"n\"}"));   // never NullCloud's port
         assertEquals(8090, ModelGate.heldPort("nullcloud", "http://127.0.0.1:8090" + V1, ModelGate.chatPorts(env)));
     }
 
