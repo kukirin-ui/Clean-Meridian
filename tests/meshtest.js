@@ -50,7 +50,8 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
     await p.evaluate(() => { window.__mf.calls.length = 0; });
     await closeSheet(); await p.fill("#draft", text); await p.click("#send");
     await p.waitForFunction(() => !document.getElementById("stop") && !!document.getElementById("send"), null, { timeout: 20000 });
-    return p.evaluate(() => { const c = window.__mf.calls.find(x => x.method === "startJob" && /(^|\n)F=/.test(String(x.args[0]))); return c ? (String(c.args[0]).split("\n").find(l => /^F=/.test(l)) || "") : "";   /* the engine's wake scripts come first (wakeWrite) */ });
+    /* 3.0.39 a start writes ~/.meridian/ports/<port>/start.sh (base64) and runs it detached: the model is read from that file */
+    return p.evaluate(() => { for (const c of window.__mf.calls) { if (c.method !== "startJob") continue; const m = String(c.args[0]).match(/printf %s '([A-Za-z0-9+\/=]+)' \| base64 -d > "\$HOME\/\.meridian\/ports\/8080\/start\.sh"/); if (!m) continue; const t = decodeURIComponent(escape(atob(m[1]))); const f = t.split("\n").find(l => /^F=/.test(l)); if (f) return f; } return ""; });
   };
 
   /* two conversations, made the normal way: a first message in each (the mock never loads a model, so each gets a short error reply) */

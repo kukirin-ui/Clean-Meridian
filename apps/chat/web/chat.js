@@ -3065,7 +3065,7 @@ function termuxWhy(r) {
   return "Termux did not take the job (" + (r || "no answer") + ").";
 }
 /* 3.0.34 a short read job is in flight (the live window, a port window): a job that meets it waits for it */
-function jobReading() { return !!((window.MeridianLive && MeridianLive.polling()) || (window.MeridianPortWin && MeridianPortWin.polling())); }
+function jobReading() { return startReads > 0 || !!((window.MeridianLive && MeridianLive.polling()) || (window.MeridianPortWin && MeridianPortWin.polling())); }
 /* a job whose answer stopped coming is stopped, so the one Termux slot is free for the next one */
 function jobGiveUp() { try { MeridianPhone.cancelJob(); } catch (e) {} }
 /* run a Termux job and wait for its output (one job at a time, like loading a model) */
@@ -3217,17 +3217,9 @@ function meshLoadNow(m) {
   return new Promise(function (resolve) {
     if (live) { live.status = "Freeing RAM, then loading " + m.name + "…"; paint(); }
     meshFreeRam();
-    const go = function (tries) {
-    let r = ""; try { r = String(MeridianPhone.startJob(wakeWrite() + meshScript(m))); } catch (e) { r = "error"; }
-    if (r === "busy" && tries < 10 && jobReading()) { setTimeout(function () { go(tries + 1); }, 400); return; }
-    if (r !== "ok" && r !== "open") { resolve({ ok: false, msg: termuxWhy(r) }); return; }
-    let n = 0;
-    const t = setInterval(function () {
-      n++; let st = null; try { st = JSON.parse(MeridianPhone.jobStatus() || "{}"); } catch (e) {}
-      if ((!st || !st.done) && n < 400) return;
-      clearInterval(t);
-      if (!st || !st.done) jobGiveUp();
-      const out = st && st.done ? String(st.out || "") : "";
+    startDetached(MAIN_PORT, meshScript(m), 900).then(function (res) {
+      if (res.why) { resolve({ ok: false, msg: termuxWhy(res.why) || res.why }); return; }
+      const out = String(res.out || "");
       if (/READY/.test(out)) { m.loraIds = null; const li = out.match(/LORA_IDS (\[.*\])/); if (li) { try { const ids = {}; JSON.parse(li[1]).forEach(function (a) { if (a && a.path != null) ids[a.path] = a.id; }); m.loraIds = Object.keys(ids).length ? ids : null; } catch (e) { } }
         /* 3.0.00: what the server runs with: speculative decoding (method or off), the file's MTP head, the GPU's matrix cores;
            a chat saved before the restart can come back from disk, the new server's slot is empty */
@@ -3240,10 +3232,8 @@ function meshLoadNow(m) {
       if (/MISSING/.test(out) && OLD_BUILTIN.indexOf(m.id) >= 0) { X.mesh.models = X.mesh.models.filter(function (x) { return x !== m; }); saveX(); resolve({ ok: false, missing: true, msg: m.name + " was a built-in example and its file is not on the phone, so it was removed from the list." }); }
       else if (/MISSING/.test(out)) { m.missing = true; saveX(); resolve({ ok: false, missing: true, msg: m.name + (": the file is not on the phone (" + meshPath(m.file) + "). Fix the path in Models, or remove it.") }); }
       else if (/ARCH_UNKNOWN/.test(out)) { const a = out.match(/ARCH_UNKNOWN (\S+) ?(\S*)/) || []; resolve({ ok: false, msg: m.name + ": the llama.cpp that would run it (" + (a[2] || "llama-server") + ") does not know its architecture, " + (a[1] || "?") + ". In Tweaks › Ports give this port a build preset (GPU or CPU build) and press Build now: a build from today's llama.cpp knows it." }); }
-      else { watchSay(m.name + " did not start", "error"); if (window.MeridianMoE) MeridianMoE.failed(m.id); resolve({ ok: false, msg: m.name + " did not start." + "\n```\n" + (out || "(no answer from Termux after 3 minutes)").slice(-1500) + "\n```" }); }
-    }, 500);
-    };
-    go(0);
+      else { watchSay(m.name + " did not start", "error"); if (window.MeridianMoE) MeridianMoE.failed(m.id); resolve({ ok: false, msg: m.name + " did not start." + "\n```\n" + (out || "(no answer from the start script)").slice(-1500) + "\n```" }); }
+    });
   });
 }
 /* ---------- 2.6.13: the fix ladder (its seats in Tweaks › Ports, kept by Tweaks › Framework) ----------
@@ -3327,17 +3317,61 @@ const IDLE_WATCH = '#!/data/data/com.termux/files/usr/bin/sh\n'
 function fwWatch(port) { return 'W=$HOME/.meridian/ports/idle-watch.sh; [ -f "$W" ] && (setsid nohup sh "$W" ' + port + ' "$L" >/dev/null 2>&1 < /dev/null &); '; }
 /* the Lab measures one model alone (docs/ports.json processes: lab, exclusive): the other on-demand Chat ports stop first */
 function fwAlone() { let c = Promise.resolve(); ROLE_KEYS.forEach(function (r) { if (fwOf(ROLES[r].port).keep === "demand") c = c.then(function () { return roleStop(r); }); }); return c; }
+/* what every job writes first: the idle watcher and each port's minutes (small). The start scripts are written per port,
+   by the start itself (startDetached) and after a change (fwSyncSoon): writing all of them into every job made a load
+   longer than the 100,000 characters Termux takes (3.0.38: "That command is too long to run from here"). */
 function wakeWrite() {
-  const D = "$HOME/.meridian/ports", f = fixerModel();
-  const b64 = function (t) { return sq(btoa(unescape(encodeURIComponent(t)))); };
-  const put = function (port, sc) { return 'mkdir -p "' + D + '/' + port + '"; printf %s ' + b64("#!/data/data/com.termux/files/usr/bin/sh\n# written by Meridian Chat: how port " + port + " starts; Core runs it when a job needs this port (Tweaks › Framework)\n" + sc + "\n") + ' | base64 -d > "' + D + '/' + port + '/start.sh"\n'; };
-  const drop = function (port) { return 'rm -f "' + D + '/' + port + '/start.sh"\n'; };
-  let out = 'rm -rf "$HOME/.meridian/engine"; mkdir -p "' + D + '"; printf %s ' + b64(IDLE_WATCH) + ' | base64 -d > "' + D + '/idle-watch.sh"\n';
-  try {
-    out += f && !f.missing ? put(MAIN_PORT, meshScript(f, { kill: killPort(MAIN_PORT) })) : drop(MAIN_PORT);
-    ROLE_KEYS.forEach(function (r) { const m = roleModel(r); out += m ? put(ROLES[r].port, roleScript(r, m)) : drop(ROLES[r].port); });
-  } catch (e) { return ""; }
-  return out + fwIdleScript();
+  const D = "$HOME/.meridian/ports";
+  return 'rm -rf "$HOME/.meridian/engine"; mkdir -p "' + D + '"; printf %s ' + sq(btoa(unescape(encodeURIComponent(IDLE_WATCH)))) + ' | base64 -d > "' + D + '/idle-watch.sh"\n' + fwIdleScript();
+}
+/* one port's start script, the file Core runs to wake that port */
+function startFile(port, sc) {
+  const text = "#!/data/data/com.termux/files/usr/bin/sh\n# written by Meridian Chat: how port " + port + " starts; Chat runs it detached and Core runs it when a job needs this port (Tweaks › Framework)\n" + sc + "\n";
+  return 'mkdir -p "$HOME/.meridian/ports/' + port + '"; printf %s ' + sq(btoa(unescape(encodeURIComponent(text)))) + ' | base64 -d > "$HOME/.meridian/ports/' + port + '/start.sh"\n';
+}
+/* 3.0.39 a model starts detached: start.sh runs in the background and writes start.out, so the one Termux job slot stays
+   free and the port's window reads the server's log live while the model loads (like a build). Short reads follow
+   start.out until the script ends; the result is the script's whole output, as a job's was. */
+let startReads = 0;
+function startDetached(port, sc, maxSec) {
+  const D = '"$HOME/.meridian/ports/' + port + '"';
+  const launch = wakeWrite() + startFile(port, sc) + 'cd ' + D + ' && rm -f start.out start.end && (setsid nohup sh -c \'sh start.sh > start.out 2>&1; echo "EXIT $?" > start.end\' > /dev/null 2>&1 < /dev/null &) && echo STARTED';
+  return termuxRun(launch, 60).then(function (r) {
+    if (!/STARTED/.test(String(r.out || ""))) { const why = String(r.out || "").trim() || "Termux did not take the start"; return { ok: false, out: why, why: why }; }
+    startReads++;
+    const t0 = Date.now(), max = (maxSec || 900) * 1000;
+    let shown = 0;
+    return new Promise(function (resolve) {
+      const end = function (res) { startReads = Math.max(0, startReads - 1); resolve(res); };
+      const step = function () {
+        termuxRun('cd ' + D + ' 2>/dev/null || exit 0; cat start.end 2>/dev/null; echo ---OUT; cat start.out 2>/dev/null', 40).then(function (q) {
+          const t = String(q.out || ""), k = t.indexOf("---OUT\n"), st = k >= 0 ? t.slice(0, k).trim() : "", out = k >= 0 ? t.slice(k + 7) : "";
+          const lines = out.split("\n"); if (/[^\n]$/.test(out) && !/^EXIT/.test(st)) lines.pop();
+          if (lines.length > shown && window.MeridianPortWin && MeridianPortWin.say) MeridianPortWin.say(port, lines.slice(shown).filter(Boolean).join("\n"));
+          shown = Math.max(shown, lines.length);
+          if (/^EXIT/.test(st)) { end({ ok: true, out: out + "\n" + st.toLowerCase() }); return; }
+          if (Date.now() - t0 > max) { end({ ok: false, out: out + "\nstill starting after " + Math.round(max / 1000) + " s" }); return; }
+          setTimeout(step, 1000);
+        });
+      };
+      setTimeout(step, 800);
+    });
+  });
+}
+/* after a seat or a setting changed: each port's start.sh is written again (one short job per port, when Termux is free),
+   so Core wakes it with what the owner set now */
+let fwSyncT = 0;
+function fwSyncSoon() {
+  clearTimeout(fwSyncT);
+  fwSyncT = setTimeout(function () {
+    if (!termuxFree()) { fwSyncSoon(); return; }
+    const f = fixerModel(), jobs = [];
+    try {
+      jobs.push(f && !f.missing ? startFile(MAIN_PORT, meshScript(f, { kill: killPort(MAIN_PORT) })) : 'rm -f "$HOME/.meridian/ports/' + MAIN_PORT + '/start.sh"\n');
+      ROLE_KEYS.forEach(function (r) { const m = roleModel(r); jobs.push(m ? startFile(ROLES[r].port, roleScript(r, m)) : 'rm -f "$HOME/.meridian/ports/' + ROLES[r].port + '/start.sh"\n'); });
+    } catch (e) { return; }
+    jobs.reduce(function (c, j) { return c.then(function () { return termuxRun(j + "echo OK", 40); }); }, termuxRun(wakeWrite() + "echo OK", 40));
+  }, 2000);
 }
 let roleBusy = "";
 function termuxFree() { return !busy && !roleBusy && !benchBusy && !autoSizing && !(typeof fitUi === "object" && fitUi.busy); }
@@ -3347,7 +3381,7 @@ function roleStart(r) {
   if (!m) return Promise.resolve({ ok: true });
   if (roleBusy) return Promise.resolve({ ok: false, msg: "Another model is starting." });
   roleBusy = r; meshFreeRam();
-  return quietFirst().then(function () { return termuxRun(wakeWrite() + roleScript(r, m), 400); }).then(function (res) {
+  return quietFirst().then(function () { return startDetached(ROLES[r].port, roleScript(r, m)); }).then(function (res) {
     roleBusy = "";
     const out = String(res.out || ""), p = pipeState();
     if (/READY/.test(out)) {
@@ -3379,7 +3413,7 @@ function pipeSync() {
     const m = roleModel(r);
     if (p.up[r] && (!m || p.up[r] !== m.id)) chain = chain.then(function () { return roleStop(r); });
   });
-  chain.then(function () { brainSync(); if (termuxFree()) termuxRun(wakeWrite() + "echo OK", 40); });
+  chain.then(function () { brainSync(); fwSyncSoon(); });
 }
 /* ---------- 2.4.5: old built-in entries, real context, prompt fit, errors ---------- */
 /* ids of the three models that 2.1-2.4 put in the list by themselves; dropped when their file is not on the phone */
@@ -4758,6 +4792,7 @@ function bind() {
       if (cv && !/^\d+(-\d+)?(,\d+(-\d+)?)*$/.test(cv)) { toast("Write cores like 6-8 or 4,5,6"); return; }
       if (nC && nums.some(function (n) { return Number(n) >= nC; })) { toast("This phone has cores 0-" + (nC - 1) + "."); return; }
       el.value = cv; }
+    fwSyncSoon();
     if (mSet(Number(v[0]), v[1], el.value.trim())) return; if (v[1] === "params" || v[1] === "name" || v[1] === "backend") paint(); else toast("Saved. Applies on the next load of this model."); }; });
   document.querySelectorAll("[data-xmthink]").forEach(function (c) { c.onchange = function () { mSet(Number(c.getAttribute("data-xmthink")), "think", c.checked); toast("Saved. Applies on the next load."); }; });
   document.querySelectorAll("[data-xmjob]").forEach(function (b) { b.onclick = function () { const v = b.getAttribute("data-xmjob").split("|"); const m = X.mesh.models[Number(v[0])]; if (!m) return; const j = Number(v[1]); const js = jobsOf(m).slice(); const k = js.indexOf(j); if (k >= 0) js.splice(k, 1); else js.push(j); m.jobs = js.sort(); m.jobsManual = true; saveX(); paint(); }; });

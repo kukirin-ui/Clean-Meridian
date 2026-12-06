@@ -149,7 +149,7 @@
     var I = info(port), tu = portTune(meshTuneFor(m), m, port);
     if (I.role === "reranker") tu = Object.assign({}, tu, { extra: (String(tu.extra || "") + " --reranking --pooling rank").trim() });
     var sc = meshScript(m, { port: port, tu: tu, log: "~/.meridian/ports/" + port + "/server.log", kill: killPort(port), noLora: I.role !== "chat" });
-    return termuxRun(sc, 400).then(function (r) {
+    return startDetached(port, sc).then(function (r) {   /* 3.0.39 detached: the window reads the log live while it loads */
       var out = String(r.out || ""), up = pmap("portUp");
       if (/READY/.test(out)) { up[port] = m.id; saveX(); return { ok: true, note: (out.match(/NOTE ([^\n]*)/) || [])[1] || "" }; }
       delete up[port]; saveX();
@@ -689,7 +689,7 @@ echo "DIMS $(echo "$R" | grep -o '"embedding":\[[^]]*\]' | head -n 1 | tr ',' '
   D.addEventListener("pointerup", endDrag, true); D.addEventListener("pointercancel", endDrag, true);
   W.addEventListener("resize", function () { S.wins.forEach(clampWin); redrawAll(true); });
 
-  W.MeridianPortWin = { cards: cards, tile: tile, isSem: isSem, semRows: semRows, semScript: semScript, semCfg: semCfg, rerankScript: rerankScript, rerankVerdict: rerankVerdict, embedScript: embedScript, embedVerdict: embedVerdict, numButtons: numButtons, extraModels: extraModels, open: open, close: closeWin, load: load, stop: stop, modelOf: modelOf, state: state, seatOf: seatOf,
+  W.MeridianPortWin = { say: say, cards: cards, tile: tile, isSem: isSem, semRows: semRows, semScript: semScript, semCfg: semCfg, rerankScript: rerankScript, rerankVerdict: rerankVerdict, embedScript: embedScript, embedVerdict: embedVerdict, numButtons: numButtons, extraModels: extraModels, open: open, close: closeWin, load: load, stop: stop, modelOf: modelOf, state: state, seatOf: seatOf,
     polling: function () { return S.inflight; }, wins: function () { return S.wins.map(function (w) { return { port: w.port, page: w.page, min: w.min, x: w.x, y: w.y, w: w.w, h: w.h }; }); },
     shellScript: shellScript, pollScript: pollScript, take: take, askScript: askScript, propsScript: propsScript, logPath: logPath, newPort: newSheet };
 })(window);

@@ -250,7 +250,7 @@
   on("click", "[data-tlfpg]", function (t) { L.g = t.getAttribute("data-tlfpg"); paint(); });
   on("click", "[data-tlfpx]", function () { L.fp = ""; paint(); });
   /* 3.0.37 the merged options: one control writes the llama-server options it stands for */
-  function setTune(i, patch, k) { var m = X.mesh.models[Number(i)]; if (!m) return; m.tune = Object.assign({}, m.tune || {}, patch); if (X.mesh.loaded === m.id) m.dirty = true; saveX(); L.flash = { k: k, at: Date.now() }; paint(); }
+  function setTune(i, patch, k) { var m = X.mesh.models[Number(i)]; if (!m) return; m.tune = Object.assign({}, m.tune || {}, patch); if (X.mesh.loaded === m.id) m.dirty = true; saveX(); if (typeof fwSyncSoon === "function") fwSyncSoon(); L.flash = { k: k, at: Date.now() }; paint(); }
   on("click", "[data-tlrun]", function (t) { X.llamaRun = t.getAttribute("data-tlrun"); saveX(); paint(); });
   on("change", "[data-tlload]", function (t) { var v = t.value; setTune(t.getAttribute("data-tlload"), { mlock: v === "lock" || v === "both" ? "on" : "", mmap: v === "read" || v === "both" ? "off" : "" }, "load"); });
   on("change", "[data-tlmoe]", function (t) { var v = t.value; setTune(t.getAttribute("data-tlmoe"), { moe: v === "off" ? "off" : "", ncmoe: /^n:/.test(v) ? v.slice(2) : "" }, "moe"); });

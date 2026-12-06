@@ -39,7 +39,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     "a change is the owner's choice and goes to Core with the engine record; a bad minute value is refused", JSON.stringify(A.fw));
 
   /* 2. the start scripts */
-  const S = await p.evaluate(() => ({ w: wakeWrite(), m: meshScript(X.mesh.models[0]), r: roleScript("helper", X.mesh.models[1]) }));
+  const S = await p.evaluate(() => ({ w: wakeWrite() + startFile(8080, meshScript(X.mesh.models[0])) + startFile(8081, roleScript("helper", X.mesh.models[1])) + 'rm -f "$HOME/.meridian/ports/8082/start.sh"\n', base: wakeWrite().length,
+    m: meshScript(X.mesh.models[0]), r: roleScript("helper", X.mesh.models[1]), sync: (fwSyncSoon.toString().match(/startFile\(/g) || []).length }));
+  ok(S.base < 6000 && S.sync >= 2, "every job carries only the small base; the start scripts are written per port (startDetached, fwSyncSoon)", S.base + " characters");
   const dec = (w, port) => { const m = w.match(new RegExp("printf %s '([A-Za-z0-9+/=]+)' \\| base64 -d > \"\\$HOME/\\.meridian/ports/" + port + "/start\\.sh\"")); return m ? Buffer.from(m[1], "base64").toString("utf8") : ""; };
   ok(/rm -rf "\$HOME\/\.meridian\/engine"/.test(S.w) && /ports\/idle-watch\.sh/.test(S.w) && /echo 7 > "\$HOME\/\.meridian\/ports\/8082\/idle"/.test(S.w) && /echo 0 > "\$HOME\/\.meridian\/ports\/8081\/idle"/.test(S.w),
     "Chat writes the watcher and each port's minutes; the old engine/ scripts go");
@@ -47,6 +49,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ok(/--port 8080 /.test(s80) && /--port 8081 /.test(s81) && /rm -f "\$HOME\/\.meridian\/ports\/8082\/start\.sh"/.test(S.w), "8080 and 8081 start as Chat starts them; 8082 has no model, so no start", s81.length);
   ok(/idle-watch\.sh; \[ -f "\$W" \] && \(setsid nohup sh "\$W" 8080 "\$L"/.test(S.m) && /sh "\$W" 8081 "\$L"/.test(S.r), "every server Chat starts launches its watcher once it is up");
   for (const [n, sc] of [["wake", S.w], ["8080", s80]]) { const f = path.join(os.tmpdir(), "fw-" + n + ".sh"); fs.writeFileSync(f, sc); let good = true; try { execFileSync("sh", ["-n", f]); } catch (e) { good = false; } ok(good, "valid shell: " + n); }
+
+  /* 2b. a start runs detached for real: start.sh is written, runs in the background, its output and exit come to files */
+  const L = await p.evaluate(async () => { window.__mf.calls.length = 0; await startDetached(18184, "echo NOTE hello; sleep 1; echo READY"); const c = window.__mf.calls.find((x) => x.method === "startJob"); return c ? String(c.args[0]) : ""; });
+  { const T2 = fs.mkdtempSync(path.join(os.tmpdir(), "fwstart-")), H = path.join(T2, "home"); fs.mkdirSync(H);
+    let launched = ""; try { launched = execFileSync("sh", ["-c", L], { env: Object.assign({}, process.env, { HOME: H }), encoding: "utf8" }); } catch (e) { launched = String(e.stdout || e.message); }
+    const D = path.join(H, ".meridian/ports/18184"); let st = ""; for (let i = 0; i < 30 && !st; i++) { await sleep(200); try { st = fs.readFileSync(path.join(D, "start.end"), "utf8"); } catch (e) { } }
+    const out = fs.existsSync(path.join(D, "start.out")) ? fs.readFileSync(path.join(D, "start.out"), "utf8") : "";
+    ok(/STARTED/.test(launched) && /^EXIT 0/.test(st) && /NOTE hello/.test(out) && /READY/.test(out) && fs.existsSync(path.join(D, "start.sh")),
+      "a model start runs detached from its port's start.sh; its output and exit land in start.out and start.end", JSON.stringify({ launched: launched.trim().slice(-20), st: st.trim(), out: out.trim() }));
+    fs.rmSync(T2, { recursive: true, force: true }); }
 
   /* 3. the watcher for real */
   const W = await p.evaluate(() => IDLE_WATCH);
