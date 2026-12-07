@@ -551,16 +551,17 @@ echo "DIMS $(echo "$R" | grep -o '"embedding":\[[^]]*\]' | head -n 1 | tr ',' '
     if (typeof termuxFree === "function" && !termuxFree()) return;
     if (Object.keys(S.busy).some(function (k) { return S.busy[k]; })) return;
     if (W.MeridianLive && MeridianLive.polling()) return;
+    if (typeof startReads === "number" && startReads > 0) return;   /* 3.0.39 fix: a model is starting: its own reads show the log */
     var sc = pollScript(); if (!sc) return;
-    quiet(); var r = ""; try { r = String(MeridianPhone.startJob(sc)); } catch (x) { r = "error"; }
-    if (r !== "ok" && r !== "open") return;
+    quiet(); var j = jobStart(sc, true);
+    if (!j.id) return;
     S.inflight = true; var n = 0;
     var t = setInterval(function () {
-      n++; var st = null; try { st = JSON.parse(MeridianPhone.jobStatus() || "{}"); } catch (x) { }
+      n++; var st = jobStatusOf(j.id);
       if ((!st || !st.done) && n < 30) return;
       clearInterval(t); S.inflight = false;
-      if (!st || !st.done) { try { MeridianPhone.cancelJob(); } catch (x) { } return; }
-      take(String(st.out || ""));
+      if (!st || !st.done) { jobCancel(j.id); return; }   /* 3.0.39 fix: only its own read, never another caller's job */
+      if (!st.lost) take(String(st.out || ""));
     }, 300);
   }
   var timer = 0;

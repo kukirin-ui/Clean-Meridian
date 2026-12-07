@@ -506,14 +506,14 @@
       if (!termuxFree()) { toast("Termux is busy. Wait for the current task to finish."); return; }
       var cmd = action === "start" ? "$HOME/.meridian/bin/meridian-embedding start" : action === "build" ? "$HOME/.meridian/bin/meridian-embedding build" : "$HOME/.meridian/bin/meridian-embedding stop";
       bt.disabled = true; if (st) st.textContent = action === "build" ? "Indexing… this can take several minutes" : action === "start" ? "Starting services…" : "Stopping…";
-      var result = ""; try { result = String(MeridianPhone.startJob(wakeWrite() + cmd + " 2>&1")); } catch (e) { result = "error"; }
-      if (result !== "ok" && result !== "open") { bt.disabled = false; if (st) st.textContent = "Termux could not start the job: " + result; toast("Termux job could not start"); return; }
-      var polls = 0, timer = setInterval(function () { polls++; var js = null; try { js = JSON.parse(MeridianPhone.jobStatus() || "{}"); } catch (e) {}
+      var job = jobStart(wakeWrite() + cmd + " 2>&1"), result = job.r;
+      if (!job.id) { bt.disabled = false; if (st) st.textContent = "Termux could not start the job: " + result; toast("Termux job could not start"); return; }
+      var polls = 0, timer = setInterval(function () { polls++; var js = jobStatusOf(job.id);
         var out = String(js && js.out || ""), progress = out.match(/INDEXED\s+(\d+)\s*\/\s*(\d+)/);
         if (st && progress) st.textContent = "Indexing cards for search: " + progress[1] + " / " + progress[2];
         if ((!js || !js.done) && polls < 2400) return;
         clearInterval(timer); bt.disabled = false;
-        if (!js || !js.done) { try { MeridianPhone.cancelJob(); } catch (e) {} if (st) st.textContent = "Job timed out; partial index is resumable. Tap Build / resume again."; return; }
+        if (!js || !js.done) { jobCancel(job.id); if (st) st.textContent = "Job timed out; partial index is resumable. Tap Build / resume again."; return; }
         if (st) st.textContent = out.slice(-500) || (js.done ? "Task finished." : "Task stopped.");
         if (window.MeridianEmbeddingSearch) MeridianEmbeddingSearch.refresh().then(function (v) { if (st) st.textContent = v.ready ? "Ready · " + v.count + " vectors · " + v.dim + " dimensions" : v.reason; paint(); });
         paint();
