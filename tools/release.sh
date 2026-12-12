@@ -82,8 +82,8 @@ NOTES="$STAGE/notes.md"
 {
   mf_headline "$VNAME"
   echo
-  # What's new: the "Version x.y.z" commit's own text, or the commit subjects since the version before (release-meta.sh)
-  NEW=$(cd "$ROOT" && mf_whatsnew)
+  # What's new: docs/highlights/<version>.md only, features for people (release-meta.sh); none for a bug-fix build
+  NEW=$(cd "$ROOT" && mf_whatsnew "$VNAME")
   if [ -n "$NEW" ]; then echo "## What's new"; echo; echo "$NEW"; echo; fi
   echo "## Install"
   echo

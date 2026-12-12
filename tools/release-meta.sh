@@ -1,8 +1,9 @@
 # tools/release-meta.sh: a release's name and notes heading, in one place (sourced by release.sh and update-website.sh).
 #   MF_CHANNEL=stable   (the default) tag v<version>, "Meridian <version>", marked Latest: the website's downloads serve it
 #   MF_CHANNEL=beta     tag v<version>-beta, "Meridian <version> beta", a pre-release that never becomes Latest
-# What's new comes from the newest "Version x.y.z" commit: its body when it has one (written for people), otherwise the
-# commit subjects since the "Version" commit before it (merges and version commits left out).
+# What's new comes only from docs/highlights/<version>.md: features, written for the people who use the apps (3.0.40 rule:
+# no bug fixes, no build notes, no commit subjects, no internal names). A version with no highlights file has no What's new
+# section, which is right for a bug-fix build that keeps its version name.
 
 mf_channel() {
   case "${MF_CHANNEL:-stable}" in
@@ -17,13 +18,9 @@ mf_headline() { if [ "$(mf_channel)" = beta ]; then echo "Meridian Family $1, be
 # gh release flags: a stable release is Latest; a beta is a pre-release and leaves Latest where it is
 mf_release_flags() { if [ "$(mf_channel)" = beta ]; then echo "--prerelease --latest=false"; else echo "--latest"; fi; }
 
-# the "What's new" lines (markdown), from the git history of the current checkout
+# the "What's new" lines (markdown): the version's highlights file, its "- " lines only
 mf_whatsnew() {
-  CUR=$(git log --format=%H --grep='^Version [0-9]' -n 1)
-  [ -n "$CUR" ] || return 0
-  BODY=$(git log -1 --format=%b "$CUR" | sed '/^Co-Authored-By:/d; /^Claude-Session:/d; /^Signed-off-by:/d' | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}')
-  if [ -n "$(printf %s "$BODY" | tr -d '[:space:]')" ]; then printf '%s\n' "$BODY"; return 0; fi
-  PREV=$(git log --format=%H --grep='^Version [0-9]' -n 2 | sed -n 2p)
-  [ -n "$PREV" ] || return 0
-  git log --no-merges --format='- %s' "$PREV"..HEAD | grep -v '^- Version [0-9]' || true
+  F="docs/highlights/${1:-}.md"
+  [ -n "${1:-}" ] && [ -f "$F" ] || return 0
+  grep '^- ' "$F" || true
 }

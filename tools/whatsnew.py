@@ -10,7 +10,7 @@ The rule (3.0.1.4, permanent): What's New shows exactly the newest three publish
 new release comes in, the oldest of the three drops off by itself, and it is never lost: every release, those three
 included, is in Documentation > Release history (history.html, made by tools/history.py from docs/history/), a page of its
 own that loads its list and each version lazily. What's New links there; nothing of the history is put on this page, the
-home page or Showcase. Each release shows its highlights (what matters to someone using the apps) and, folded, all its changes.
+home page or Showcase. Each release shows its highlights (what matters to someone using the apps), and nothing else: no change list, no bug fixes.
 Notes written as commit messages (feat: / fix: / chore: ...) keep only features and fixes; chore, test, docs and
 refactor lines are for developers and never reach the page. Running it again with the same input changes nothing.
 tools/update-website.sh runs it on every release (tools/release.sh calls that).
@@ -22,7 +22,7 @@ from datetime import datetime
 from html import escape
 
 KEEP = 3
-HIGHLIGHTS = 6
+HIGHLIGHTS = 10
 COMMIT = re.compile(r"^(feat|fix|perf|chore|test|tests|docs|refactor|build|ci|style|cleanup|polish)(\([^)]*\))?!?:\s*(.+)$", re.I)
 DEV = {"chore", "test", "tests", "docs", "refactor", "build", "ci", "style", "cleanup"}
 
@@ -86,13 +86,7 @@ def release(rel, latest):
         h.append('      <p class="wn-k">Highlights</p>\n      <ul class="dots wn-hl">')
         h += [f"        <li><span>{html(t)}</span></li>" for t in hl]
         h.append("      </ul>")
-    # a release with highlights written for the website shows only those: what matters, never the bug fixes
-    if len(flat) > len(hl) and not rel.get("highlights"):
-        h.append(f'      <details class="wn-all"><summary>All changes ({len(flat)})</summary>')
-        for head, its in items:
-            if head: h.append(f'        <p class="wn-g">{escape(head)}</p>')
-            h.append('        <ul class="dots">' + "".join(f"<li><span>{html(t)}</span></li>" for t, _ in its) + "</ul>")
-        h.append("      </details>")
+    # only what is new for the people who use the apps: never a full change list, never bug fixes (3.0.40 rule)
     h.append(f'      <p class="wn-dl"><a href="https://github.com/kukirin-ui/meridian-releases/releases/tag/{escape(rel["tag"])}" target="_blank" rel="noopener">Download {escape(version)} and its checksums</a></p>')
     h.append("    </section>")
     return sid, version, "\n".join(h)

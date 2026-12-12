@@ -57,7 +57,9 @@ python3 "$ROOT/tools/whatsnew.py" "$TMP/whatsnew.html" "$TMP/rels.json"
 # 3.0.1.4: Release history first (tools/history.py): every release, the one about to drop off What's New included, is in
 # Documentation (history.html, history/*.json) before What's New changes; only files that differ are written. If it does
 # not go up, What's New is left as it is, so a release never disappears from the site.
-python3 "$ROOT/tools/history.py" site "$TMP/site" --releases "$TMP/releases.json"
+# 3.0.40: the public history is each published release's What's new and nothing else (tools/site_history.py)
+python3 "$ROOT/tools/history.py" site "$TMP/site" --releases "$TMP/releases.json" >/dev/null
+python3 "$ROOT/tools/site_history.py" "$TMP/releases.json" "$TMP/site"
 python3 "$ROOT/tools/history.py" publish "$TMP/site" --repo "$SITE_REPO" --branch "$SITE_BRANCH" --message "Meridian $VERSION: release history" \
   || { echo "Release history was not updated, so What's New was left as it is." >&2; exit 1; }
 
