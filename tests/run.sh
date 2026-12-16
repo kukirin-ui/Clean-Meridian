@@ -27,23 +27,26 @@ HAS_PLAYWRIGHT=1
 node -e 'require("playwright")' >/dev/null 2>&1 || HAS_PLAYWRIGHT=0
 fail=0; pass=0; skip=0; i=0; failed=""
 # Plain-Java regression tests for Android build-time helpers that have no Android framework dependency.
-if [ -f tests/java/NetEvidenceGateTest.java ]; then
-  if command -v javac >/dev/null 2>&1 && command -v java >/dev/null 2>&1; then
-    JAVA_OUT=out/test-java-classes
-    rm -rf "$JAVA_OUT"; mkdir -p "$JAVA_OUT"
-    if javac --release 8 -d "$JAVA_OUT" apps/parallel/build-java/com/meridian/shell/SingleFlightGate.java tests/java/NetEvidenceGateTest.java > out/test-logs/java-net-evidence.log 2>&1 \
-      && java -cp "$JAVA_OUT" com.meridian.shell.NetEvidenceGateTest >> out/test-logs/java-net-evidence.log 2>&1; then
-      echo "PASS NetEvidenceGateTest"
-      pass=$((pass+1))
+# Run this check on the full suite, or when it is explicitly selected; do not surprise unrelated single-test runs.
+if [ -z "$ONLY" ] || [ "$ONLY" = "NetEvidenceGateTest" ]; then
+  if [ -f tests/java/NetEvidenceGateTest.java ]; then
+    if command -v javac >/dev/null 2>&1 && command -v java >/dev/null 2>&1; then
+      JAVA_OUT=out/test-java-classes
+      rm -rf "$JAVA_OUT"; mkdir -p "$JAVA_OUT"
+      if javac --release 8 -d "$JAVA_OUT" apps/parallel/build-java/com/meridian/shell/SingleFlightGate.java tests/java/NetEvidenceGateTest.java > out/test-logs/java-net-evidence.log 2>&1 \
+        && java -cp "$JAVA_OUT" com.meridian.shell.NetEvidenceGateTest >> out/test-logs/java-net-evidence.log 2>&1; then
+        echo "PASS NetEvidenceGateTest"
+        pass=$((pass+1))
+      else
+        echo "FAIL NetEvidenceGateTest"
+        cat out/test-logs/java-net-evidence.log | tail -25 | sed 's/^/    | /'
+        fail=$((fail+1)); failed="$failed NetEvidenceGateTest"
+      fi
+      rm -rf "$JAVA_OUT"
     else
-      echo "FAIL NetEvidenceGateTest"
-      cat out/test-logs/java-net-evidence.log | tail -25 | sed 's/^/    | /'
-      fail=$((fail+1)); failed="$failed NetEvidenceGateTest"
+      echo "SKIP NetEvidenceGateTest (javac/java unavailable)"
+      skip=$((skip+1))
     fi
-    rm -rf "$JAVA_OUT"
-  else
-    echo "SKIP NetEvidenceGateTest (javac/java unavailable)"
-    skip=$((skip+1))
   fi
 fi
 for t in tests/*.js tests/*.py tests/*.cjs tests/*.sh; do
