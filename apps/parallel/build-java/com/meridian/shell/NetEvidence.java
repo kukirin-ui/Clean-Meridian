@@ -41,6 +41,8 @@ public final class NetEvidence {
     private static String last = null;
     private static long lastAt = 0;
     private static boolean running = false;
+    // InetAddress lookup cannot be reliably cancelled; never allow timed-out DNS workers to accumulate.
+    private static final SingleFlightGate DNS_GATE = new SingleFlightGate();
 
     private NetEvidence() { }
 
@@ -72,13 +74,36 @@ public final class NetEvidence {
         volatile long ms = -1;
         volatile boolean finished = false;
         abstract void work() throws Exception;
+        private boolean ownsDnsGate = false;
         public void run() {
             long t0 = System.nanoTime();
             try { work(); ok = true; } catch (Throwable e) { error = e.getClass().getSimpleName() + (e.getMessage() != null ? ": " + e.getMessage() : ""); }
-            ms = (System.nanoTime() - t0) / 1000000L;
-            finished = true;
+            finally {
+                ms = (System.nanoTime() - t0) / 1000000L;
+                finished = true;
+                if (ownsDnsGate) DNS_GATE.release();
+            }
         }
-        Thread start(String name) { Thread t = new Thread(this, name); t.setDaemon(true); t.start(); return t; }
+        Thread start(String name, boolean dns) {
+            if (dns && !DNS_GATE.tryAcquire()) {
+                error = "previous DNS lookup is still running";
+                ms = 0;
+                finished = true;
+                return null;
+            }
+            ownsDnsGate = dns;
+            Thread t = new Thread(this, name);
+            t.setDaemon(true);
+            try { t.start(); }
+            catch (Throwable e) {
+                if (ownsDnsGate) { ownsDnsGate = false; DNS_GATE.release(); }
+                error = e.getClass().getSimpleName() + (e.getMessage() != null ? ": " + e.getMessage() : "");
+                ms = 0;
+                finished = true;
+                return null;
+            }
+            return t;
+        }
         JSONObject json(String key, Object value, boolean withPort) throws Exception {
             JSONObject o = new JSONObject();
             o.put(key, value);
@@ -143,10 +168,11 @@ public final class NetEvidence {
                 finally { try { s.close(); } catch (Throwable e) { } }
             }
         };
-        Thread a = resolve.start("meridian-netevidence-dns"), b = connect.start("meridian-netevidence-tcp");
+        Thread a = resolve.start("meridian-netevidence-dns", true);
+        Thread b = connect.start("meridian-netevidence-tcp", false);
         long until = System.currentTimeMillis() + LIMIT_MS + 200;
-        a.join(Math.max(1, until - System.currentTimeMillis()));
-        b.join(Math.max(1, until - System.currentTimeMillis()));
+        if (a != null) a.join(Math.max(1, until - System.currentTimeMillis()));
+        if (b != null) b.join(Math.max(1, until - System.currentTimeMillis()));
         out.put("resolve", resolve.json("host", HOST, false));
         out.put("connect", connect.json("ip", IP, true));
         return out.toString();
