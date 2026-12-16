@@ -82,6 +82,55 @@ The paths `apps/parallel/CONTEXT.md` and `apps/parallel/station.json` return 404
 2. Review the bounded DNS worker gate and run `sh tests/run.sh` plus `sh tools/build-app.sh parallel` with the Android build dependencies before merging.
 3. Keep Parallel's native network evidence as evidence only; it must not become a second network policy/authority or bypass Core's permission/arbitration model.
 
+## Android bridge and action mapping
+
+The native shell and bridge were traced from the app entry point through the JavaScript interface and the relevant shared guards.
+
+### WebView registration and navigation boundary
+
+- MainActivity.onCreate creates the WebView, enables JavaScript and DOM storage, enables local asset file access, and disables content access.
+- It loads only file:///android_asset/www/index.html as the initial document.
+- It registers MeridianPhone (MainActivity$Deck), MeridianCoreLink, MeridianFamily, and MeridianFamilyRun. Port.attach and CoreAsync.attach register the shared port/import and asynchronous Core bridge surfaces.
+- The WebViewClient delegates navigation to shared NavGuard.override(WebView, WebResourceRequest). That shared policy keeps valid app assets in the WebView, blocks other schemes, and only opens external HTTPS/mailto navigations from a main-frame user gesture. The Parallel MeridianPhone.open bridge additionally applies the shared URL/package gate and a native host allow-list before launching a browser or app.
+- This is a source-level trace; no runtime navigation or bridge injection test on Android was possible here.
+
+### Parallel-owned MeridianPhone actions
+
+| Action group | Exposed methods | Native behavior / boundary |
+|---|---|---|
+| Identity and read-only device/network evidence | appId, appInstalled, version, status, probe, sysRead, batteryTemp, signalBars, networkName, netEvidence | Package/version and device readings; netEvidence delegates to the asynchronous NetEvidence.poll(Context) worker. |
+| Termux connection and command lifecycle | bond, askTermuxPermission, firstConnect, termuxCheck, termuxLinked, openTermux, openInTermux, startJob, jobStatus, cancelJob, keepAwake, termuxBattery | Requires Termux installation/setup and Android's com.termux.permission.RUN_COMMAND permission for command delivery. startJob rejects NUL and commands over 100,000 characters, checks Termux setup and busy state, then delegates to the existing Termux command service. openInTermux uses the same command validation and writes a temporary command script for an explicit handoff. |
+| Termux-home file operations | entries, readFile, writeFile, makeDir, removePath, renamePath | Each path is normalized by the native home-path guard: only $HOME / descendants or the canonical Termux home are accepted; .., NUL, and newline are rejected; shell arguments are quoted. Root-home deletion and rename are refused. Text reads are bounded to 200 KB and binary files are not edited. |
+| User-facing utilities and navigation | clip, copy, haptic, hideKeyboard, showKeyboard, open, openApp, openDeviceSettings | Clipboard, haptics, keyboard, and guarded external navigation/app launch. |
+| Platform registry and protected credentials | loadPlatforms, savePlatforms, requestBiometricSignature | Platform data is stored in app-private api-platforms.bin, encrypted with AES-GCM and a device Keystore key; biometric signature is dispatched through the Android activity flow. |
+| Mesh / media / export | meshConfig, meshReadPage, meshSpeak, meshVoiceList, startMeshListen, stopMeshListen, savePdf | Parallel-owned UI integration points for its existing mesh/media and PDF flows; no duplicate Core knowledge or model engine is introduced by this patch. |
+| Legacy online request entry points | askNet, askNetStart | Native network request helpers remain in the legacy bridge surface. Their current caller status and relationship to the current Core/Chat online gate require a dedicated follow-up before they are treated as an approved current route. |
+
+### Manifest and protected family entry points
+
+- Parallel requests INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, RECORD_AUDIO, USE_BIOMETRIC, and com.termux.permission.RUN_COMMAND.
+- FamilyRunEntry is exported but protected by the signature-level com.meridian.permission.FAMILY_RUN permission.
+- FamilyPrefs is an exported provider with signature-level read/write permissions.
+- com.meridian.port.Lease is exported behind the signature-level com.meridian.permission.CORE permission.
+- These manifest and smali declarations were inspected, not exercised on a device.
+
+### Architecture / ownership findings
+
+- docs/ARCHITECTURE.md identifies Core as the owner of shared knowledge, shared fixes/results/episodes, and model routing. Parallel's Fixer/Workbench code is a caller of the shared repair route, not a second shared execution or model-routing owner.
+- system/atlas/OWNERSHIP_MAP.md is generated from system/*/*/node-manifest.json. It contains no Parallel app/domain node. The expected apps/parallel/CONTEXT.md and apps/parallel/station.json are also absent from the audited ref. This is a real ownership metadata gap; do not invent app-local files or edit the generated map by hand.
+- Shared NavGuard, Core/Termux bridge contracts, port services, Fixer, and work runner were inspected as dependencies only; no shared module was changed by Agent 07.
+
+## Additional integration debt for Agent 11
+
+4. Decide the authoritative metadata location for Parallel ownership. Current evidence: no apps/parallel/CONTEXT.md, no apps/parallel/station.json, and no Parallel app node in the generated system/atlas/OWNERSHIP_MAP.md.
+5. Review the residual askNet / askNetStart native bridge surface against the current Core/Chat online gate and confirm whether it is still called. Do not route model work around Core's ModelGate.
+6. Keep command consent at the Parallel UI's explicit Run / open-in-Termux interaction and preserve Android Termux permission/setup checks. The native startJob guard validates command size and NUL, but does not itself render a confirmation dialog; its trust boundary therefore also depends on the packaged local WebView assets and the existing user-facing command flow.
+
+## Archive and environment evidence
+
+- The assignment names a .tar archive in the project called Gazda. A search of the current conversation and accessible Library surfaces did not return that archive, so it could not be inspected or compared with Git in this run.
+- The GitHub-connected repository branch is available for source inspection and writes, but the active runtime has no local repository checkout. Therefore shell-based full-suite execution and Android APK assembly cannot be honestly reported as run here.
+
 ## Final status
 
 **PARTIALLY IMPLEMENTED — VALIDATION PENDING.** The DNS worker accumulation risk is patched and its isolated pure-Java regression test passes. The patch is committed on the dedicated branch. Full repository tests, Android Java compilation, APK assembly, and device behavior remain unverified; do not merge until those checks pass.
