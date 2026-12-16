@@ -52,7 +52,7 @@ Files directly inspected:
 
 The repository has broad JS bridge and Parallel flow tests, but `tests/java` contains only `PortParity.java`. `tests/run.sh` does not compile or execute Java sources. No focused test for `NetEvidence` timeout, cache freshness, concurrent polling, null context, or failure serialization was found.
 
-**Fix applied:** Added `tests/java/NetEvidenceGateTest.java` and wired it into `tests/run.sh` when `javac` and `java` are available. It verifies concurrent callers cannot acquire more than one DNS slot and that the gate can be reacquired after release. The test compiles only the pure-Java helper, avoiding Android framework dependencies.
+**Fix applied:** Added `tests/java/NetEvidenceGateTest.java` and wired it into `tests/run.sh` when `javac` and `java` are available. It verifies concurrent callers cannot acquire more than one DNS slot and that the gate can be reacquired after release. The test compiles only the pure-Java helper, avoiding Android framework dependencies. The Java check runs during the full suite or when `NetEvidenceGateTest` is explicitly selected; unrelated single-test runs are not affected.
 
 **Validation:** Executed the same `javac --release 8` + `java` test locally: PASS. Full `tests/run.sh` has not been run against a checkout.
 
@@ -69,6 +69,7 @@ The paths `apps/parallel/CONTEXT.md` and `apps/parallel/station.json` return 404
 - File/directory inventory through the GitHub contents API.
 - Direct source inspection of the native manifest, NetEvidence implementation, JavaScript bridge entry point, diagnostics bridge, and test harnesses.
 - Local Java 8-target compilation of `SingleFlightGate.java` + `NetEvidenceGateTest.java` using Java 21, followed by test execution: **PASS NetEvidenceGateTest**.
+- `sh -n` on the changed Java-test runner fragment: **PASS** (the complete repository runner was not available locally).
 
 ### Not executed
 - No full repository test suite, Android-dependent Java compile, Android package assembly, or device test was run. The active container has Java 21, but no repository checkout, Android SDK `android.jar`, D8, or apktool. The available GitHub connection provides repository file/branch operations, not a shell in the user's Termux environment.
