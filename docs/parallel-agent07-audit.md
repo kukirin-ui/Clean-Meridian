@@ -4,7 +4,7 @@
 **Repository:** `kukirin-ui/Clean-Meridian`  
 **Audited ref:** `main` at `5cc46d73e4b928b8972b3d9a1280089c6c50ba94` (working branch rechecked after the initial audit)  
 **Working branch:** `agent-07/parallel-android-audit`  
-**Status:** BLOCKED — source audit started; implementation and local verification not completed.
+**Status:** IMPLEMENTATION PATCHED — pure-Java gate regression passes locally; Android APK build and device validation remain pending.
 
 ## Scope and evidence
 
@@ -44,13 +44,17 @@ Files directly inspected:
 
 **Risk:** A resolver thread that remains blocked can outlive the measurement. Later polls can start further measurements, potentially accumulating stuck daemon threads on a device with persistently broken DNS.
 
-**Disposition:** Confirmed code-level risk; no patch applied because this environment cannot compile or run the Android Java target or its regression tests. Recommended repair is a single bounded DNS worker (or equivalent single-flight mechanism) so repeated timeouts cannot create an unbounded number of resolver threads. Preserve the current asynchronous bridge contract and timeout reporting.
+**Fix applied:** Added `SingleFlightGate`, a process-wide atomic gate around the non-cancellable DNS resolver. A timed-out resolver may remain alive, but later measurements do not start another DNS thread until it exits. The TCP probe remains independent, and a busy gate is returned as a completed DNS failure rather than blocking the bridge. Thread-start failures release the gate.
+
+**Validation:** The pure-Java gate regression test was compiled with `javac --release 8` and executed locally on Java 21; it passed. The Android-dependent `NetEvidence.java` compilation and APK assembly have not yet been run because Android SDK `android.jar`, D8, and apktool are not present in the active runtime.
 
 ### P07-002 — No Parallel-specific native Java regression test or standard Java test runner was located
 
 The repository has broad JS bridge and Parallel flow tests, but `tests/java` contains only `PortParity.java`. `tests/run.sh` does not compile or execute Java sources. No focused test for `NetEvidence` timeout, cache freshness, concurrent polling, null context, or failure serialization was found.
 
-**Disposition:** Add a focused test seam and an explicit Java test invocation to the local test workflow. Keep Android production dependencies out of shared code. The app's production Java compile path is `tools/build-app.sh parallel` and requires `ANDROID_JAR`, `D8`, `APKTOOL`, Java and `javac`.
+**Fix applied:** Added `tests/java/NetEvidenceGateTest.java` and wired it into `tests/run.sh` when `javac` and `java` are available. It verifies concurrent callers cannot acquire more than one DNS slot and that the gate can be reacquired after release. The test compiles only the pure-Java helper, avoiding Android framework dependencies.
+
+**Validation:** Executed the same `javac --release 8` + `java` test locally: PASS. Full `tests/run.sh` has not been run against a checkout.
 
 ### P07-003 — Context metadata files are absent at expected paths
 
@@ -64,9 +68,10 @@ The paths `apps/parallel/CONTEXT.md` and `apps/parallel/station.json` return 404
 - GitHub repository and branch metadata inspection.
 - File/directory inventory through the GitHub contents API.
 - Direct source inspection of the native manifest, NetEvidence implementation, JavaScript bridge entry point, diagnostics bridge, and test harnesses.
+- Local Java 8-target compilation of `SingleFlightGate.java` + `NetEvidenceGateTest.java` using Java 21, followed by test execution: **PASS NetEvidenceGateTest**.
 
 ### Not executed
-- No local `git status`, `git diff`, build, Java test, JS test, Android package assembly, or device test was run. The available GitHub connection provides repository file/branch operations, not a local shell in the user's 6 GB / 30 GB build environment; the active container has no checkout and no Android toolchain. The `Gazda` archive is also not mounted in this session.
+- No full repository test suite, Android-dependent Java compile, Android package assembly, or device test was run. The active container has Java 21, but no repository checkout, Android SDK `android.jar`, D8, or apktool. The available GitHub connection provides repository file/branch operations, not a shell in the user's Termux environment.
 - The only mounted file available in the active container is the Agent 07 prompt.
 - No Android SDK/NDK or Gradle environment was established in the active container.
 - Hosted CI was not triggered, in accordance with the assignment.
@@ -74,9 +79,9 @@ The paths `apps/parallel/CONTEXT.md` and `apps/parallel/station.json` return 404
 ## Integration debt for Agent 11
 
 1. Confirm whether Parallel's missing `CONTEXT.md` and `station.json` should be represented in a central registry instead of app-local files.
-2. Review the proposed bounded DNS worker change before merging.
+2. Review the bounded DNS worker gate and run `sh tests/run.sh` plus `sh tools/build-app.sh parallel` with the Android build dependencies before merging.
 3. Keep Parallel's native network evidence as evidence only; it must not become a second network policy/authority or bypass Core's permission/arbitration model.
 
 ## Final status
 
-**BLOCKED.** A focused source audit has been committed on a dedicated branch. No application source was changed, no test is claimed as passing, and no device behavior is claimed as verified. Completion requires an executable local checkout with the Android build/test dependencies and the supplied archive for reference.
+**PARTIALLY IMPLEMENTED — VALIDATION PENDING.** The DNS worker accumulation risk is patched and its isolated pure-Java regression test passes. The patch is committed on the dedicated branch. Full repository tests, Android Java compilation, APK assembly, and device behavior remain unverified; do not merge until those checks pass.
