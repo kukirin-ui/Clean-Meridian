@@ -67,7 +67,7 @@ The paths `apps/parallel/CONTEXT.md` and `apps/parallel/station.json` return 404
 
 ### Not executed
 - No local `git status`, `git diff`, build, Java test, JS test, Android package assembly, or device test was run. The available GitHub connection provides repository file/branch operations, not a local shell in the user's 6 GB / 30 GB build environment; the active container has no checkout and no Android toolchain. The `Gazda` archive is also not mounted in this session.
-- The active container has no Clean-Meridian checkout and no supplied `Gazda` archive mounted; the only mounted file is the Agent 07 prompt.
+- The only mounted file available in the active container is the Agent 07 prompt.
 - No Android SDK/NDK or Gradle environment was established in the active container.
 - Hosted CI was not triggered, in accordance with the assignment.
 
