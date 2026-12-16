@@ -4,7 +4,7 @@
 **Repository:** `kukirin-ui/Clean-Meridian`  
 **Audited ref:** `main` at `5cc46d73e4b928b8972b3d9a1280089c6c50ba94` (working branch rechecked after the initial audit)  
 **Working branch:** `agent-07/parallel-android-audit`  
-**Status:** IMPLEMENTATION PATCHED — pure-Java gate regression passes locally; Android APK build and device validation remain pending.
+**Status:** BLOCKED — implementation and source audit checkpoint committed; full repository and Android validation are blocked by the unavailable local checkout/toolchain/device.
 
 ## Scope and evidence
 
@@ -134,4 +134,4 @@ The native shell and bridge were traced from the app entry point through the Jav
 
 ## Final status
 
-**PARTIALLY IMPLEMENTED — VALIDATION PENDING.** The DNS worker accumulation risk is patched and its isolated pure-Java regression test passes. The patch is committed on the dedicated branch. Full repository tests, Android Java compilation, APK assembly, and device behavior remain unverified; do not merge until those checks pass.
+**BLOCKED.** The DNS worker accumulation risk is patched, the isolated pure-Java regression test passes, and the Parallel bridge/ownership source audit is documented on the dedicated branch. The full repository test suite, Android-dependent Java compilation, APK assembly, and device behavior remain unverified because the active environment has no local checkout, Android SDK android.jar, D8, apktool, or attached Android device. The named Gazda archive was not available in accessible file surfaces. Do not merge until the missing validation is completed.
