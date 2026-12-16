@@ -26,8 +26,9 @@ import org.json.JSONObject;
  *              "connect":{"ip":"1.1.1.1","port":443,"ok","ms","error"}}
  *
  * A result is reused for FRESH_MS; after that the next poll() starts a new measurement. The name lookup and the TCP connect
- * run at the same time, each on its own daemon thread, and each is given up after LIMIT_MS (a lookup Android cannot cancel
- * is left to finish on its daemon thread and is reported as timed out). Nothing is sent: the connect opens a TCP socket to
+ * run at the same time, each on its own daemon thread, and each is given up after LIMIT_MS. Android's DNS lookup cannot be
+ * reliably cancelled, so a process-wide single-flight gate prevents another DNS worker starting until the previous one exits.
+ * A timed-out lookup remains on its daemon thread and is reported as timed out. Nothing is sent: the connect opens a TCP socket to
  * 1.1.1.1:443 and closes it at once. Needs INTERNET and ACCESS_NETWORK_STATE (both in Parallel's manifest).
  */
 public final class NetEvidence {
@@ -92,17 +93,18 @@ public final class NetEvidence {
                 return null;
             }
             ownsDnsGate = dns;
-            Thread t = new Thread(this, name);
-            t.setDaemon(true);
-            try { t.start(); }
-            catch (Throwable e) {
+            try {
+                Thread t = new Thread(this, name);
+                t.setDaemon(true);
+                t.start();
+                return t;
+            } catch (Throwable e) {
                 if (ownsDnsGate) { ownsDnsGate = false; DNS_GATE.release(); }
                 error = e.getClass().getSimpleName() + (e.getMessage() != null ? ": " + e.getMessage() : "");
                 ms = 0;
                 finished = true;
                 return null;
             }
-            return t;
         }
         JSONObject json(String key, Object value, boolean withPort) throws Exception {
             JSONObject o = new JSONObject();
