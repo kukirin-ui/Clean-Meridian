@@ -1,7 +1,7 @@
 # Meridian Family
 
 Five standalone Android apps: Core, Chat, Gaming, Parallel, NullCloud. Each works alone or in any combination.
-All rights reserved.
+Free software under the GNU General Public License version 3 (LICENSE); other people's code keeps its own licence (NOTICE). This repository is an archive: Meridian continues in Meridian-Code.
 
 ## Layout
 

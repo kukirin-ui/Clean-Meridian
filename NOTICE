@@ -1,0 +1,18 @@
+Meridian Family (Clean-Meridian, archived)
+Copyright (C) 2025-2026 Alen Požun
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+License version 3 as published by the Free Software Foundation (see LICENSE). It is distributed WITHOUT ANY
+WARRANTY; see the GNU General Public License for details.
+
+Designed and directed by Alen Požun and written with AI coding agents, as each commit's Co-Authored-By line
+records. Meridian continues in the Meridian-Code repository.
+
+Other people's work in this repository keeps its own licence, all allowed in a GPL-3.0 project:
+- libadb-android - GPL-3.0-or-later OR Apache-2.0 (some files BSD-3-Clause) - apps/core/android/third_party/
+  libadb-android/ (see its NOTICE and licence files)
+- sherpa-onnx Kotlin API (k2-fsa) - Apache-2.0 - apps/core/android/core/src/main/java/com/k2fsa/sherpa/onnx/
+- BoringSSL, Conscrypt, Bouncy Castle, AndroidX / Jetpack Compose / Kotlin - built in from their packages; see
+  apps/core/android/third_party/NOTICE
+- llama.cpp (MIT) and kryzz-ai (MIT, Meridian Chat's agent loop adapted from it), as Chat's About says
+- Theme palettes and icon sets credited where they are generated (MIT, Apache-2.0, ISC)

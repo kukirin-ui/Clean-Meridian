@@ -47,7 +47,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   // 3. About
   await menu(); await p.click('[data-xgo="about"]'); await p.waitForTimeout(250);
   const ab = await p.evaluate(() => document.querySelector(".x-sheet").innerText);
-  ok(/All rights reserved/.test(ab) && !/open source|seat you tap/i.test(ab) && /kalyx\.solutions@proton\.me/.test(ab), "About: all rights reserved, current text, support address");
+  ok(/GNU General Public License/.test(ab) && !/open source|seat you tap/i.test(ab) && /kalyx\.solutions@proton\.me/.test(ab), "About: all rights reserved, current text, support address");
   ok(await oneHeader(), "About is a sheet, one header");
 
   // 4. Online (BYOK): one sheet, each change kept, the key saved with Save
